@@ -126,7 +126,9 @@ function handlePick(value: string) {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    padding: 0 0 6px;
+    /* Line up with the rows above: Obsidian pads each grouped setting row by
+       these variables, and the chips sit outside a row. */
+    padding: 0 var(--setting-items-padding-x, 20px) var(--setting-items-padding-y, 8px);
   }
 
   .s2b-scope-chip {
