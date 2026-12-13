@@ -49,39 +49,87 @@ import { MIN_TOPIC_SIZE } from "../../utils/topicHierarchy";
 // ============================================================================
 
 export interface GraphFilter {
-	/** Only include files under these folder paths */
+	/** Only include files under these folder paths (any match, OR'd with `tags`) */
 	folders?: string[];
-	/** Only include files with these tags (any match) */
+	/** Only include files with these tags (any match, OR'd with `folders`) */
 	tags?: string[];
 	/** Only include files with these extensions (e.g. "md", "pdf") */
 	extensions?: string[];
+	/** Drop files under these folder paths. Wins over every include. */
+	excludeFolders?: string[];
+	/** Drop files carrying these tags (nested tags included). Wins over every include. */
+	excludeTags?: string[];
 }
 
 /**
- * Check whether a file passes the given folder/tag filters.
+ * Whether `path` lies inside `folder`'s subtree. A "/" is appended so `Work`
+ * doesn't match `Workshop/`; names with spaces or dots (`4. Archives`) need no
+ * escaping since this is a plain prefix test.
  */
-function passesFilter(app: App, file: TFile, filter?: GraphFilter): boolean {
+export function isPathInFolder(path: string, folder: string): boolean {
+	const trimmed = folder.replace(/\/+$/, "");
+	if (trimmed === "") return true;
+	return path.startsWith(`${trimmed}/`);
+}
+
+/** Whether any of `fileTags` is `tag` or nested under it (`#WIN` matches `#WIN/2016`), case-insensitively. */
+export function hasMatchingTag(fileTags: readonly string[], tags: readonly string[]): boolean {
+	return tags.some((filterTag) => {
+		const wanted = filterTag.toLowerCase();
+		return fileTags.some((docTag) => {
+			const tag = docTag.toLowerCase();
+			return tag === wanted || tag.startsWith(`${wanted}/`);
+		});
+	});
+}
+
+/** Whether the filter narrows the file set at all. */
+export function isFilterActive(filter?: GraphFilter): boolean {
+	return Boolean(
+		filter?.folders?.length ||
+			filter?.tags?.length ||
+			filter?.extensions?.length ||
+			filter?.excludeFolders?.length ||
+			filter?.excludeTags?.length,
+	);
+}
+
+/**
+ * Check whether a file passes the given filter.
+ *
+ * Extensions are a separate gate. Folder and tag includes are one set: a file
+ * passes if it is in any included folder *or* carries any included tag (with
+ * none given, everything passes). Excludes are applied last and always win.
+ */
+export function passesFilter(app: App, file: TFile, filter?: GraphFilter): boolean {
 	if (!filter) return true;
 
-	// Extension filter
 	if (filter.extensions && filter.extensions.length > 0) {
 		if (!filter.extensions.includes(file.extension.toLowerCase())) return false;
 	}
 
-	// Folder filter (append "/" so "Work" doesn't match "Workshop/")
-	if (filter.folders && filter.folders.length > 0) {
-		const inFolder = filter.folders.some((f) => file.path.startsWith(f.endsWith("/") ? f : `${f}/`));
-		if (!inFolder) return false;
-	}
+	const includeFolders = filter.folders ?? [];
+	const includeTags = filter.tags ?? [];
+	const excludeFolders = filter.excludeFolders ?? [];
+	const excludeTags = filter.excludeTags ?? [];
 
-	// Tag filter (supports hierarchical tags: #WIN matches #WIN/2016)
-	if (filter.tags && filter.tags.length > 0) {
-		const cache = app.metadataCache.getFileCache(file);
-		const fileTags = cache ? (getAllTags(cache) ?? []) : [];
-		const hasTag = filter.tags.some((filterTag) =>
-			fileTags.some((docTag) => docTag === filterTag || docTag.startsWith(`${filterTag}/`)),
-		);
-		if (!hasTag) return false;
+	if (excludeFolders.some((f) => isPathInFolder(file.path, f))) return false;
+
+	// Tags are only read when a tag rule needs them.
+	let fileTags: string[] | null = null;
+	const tagsOf = (): string[] => {
+		if (fileTags === null) {
+			const cache = app.metadataCache.getFileCache(file);
+			fileTags = cache ? (getAllTags(cache) ?? []) : [];
+		}
+		return fileTags;
+	};
+
+	if (excludeTags.length > 0 && hasMatchingTag(tagsOf(), excludeTags)) return false;
+
+	if (includeFolders.length > 0 || includeTags.length > 0) {
+		const inFolder = includeFolders.some((f) => isPathInFolder(file.path, f));
+		if (!inFolder && !(includeTags.length > 0 && hasMatchingTag(tagsOf(), includeTags))) return false;
 	}
 
 	return true;
@@ -352,7 +400,7 @@ export function buildWikiGraph(
 	if (constrainToPaths) {
 		filteredFiles = filteredFiles.filter((file) => constrainToPaths.has(file.path));
 	}
-	if (filter?.folders?.length || filter?.tags?.length || filter?.extensions?.length) {
+	if (isFilterActive(filter)) {
 		filteredFiles = filteredFiles.filter((file) => passesFilter(app, file, filter));
 	}
 

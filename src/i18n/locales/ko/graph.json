@@ -63,7 +63,21 @@
 			"markdown_only": "Markdown만",
 			"markdown_only_desc": "Markdown 노트만 표시합니다. 끄면 색인 가능한 모든 파일을 표시합니다",
 			"tags": "태그",
-			"tags_desc": "각 태그를 해당 태그가 있는 노트와 연결된 노드로 그립니다. 공유 태그는 주제 형성에도 도움이 됩니다"
+			"tags_desc": "각 태그를 해당 태그가 있는 노트와 연결된 노드로 그립니다. 공유 태그는 주제 형성에도 도움이 됩니다",
+			"heading_active": "범위 · {summary}",
+			"include": "포함",
+			"include_desc": "이 폴더에 있거나 이 태그가 있는 노트만. 비어 있으면 볼트 전체입니다.",
+			"exclude": "제외",
+			"exclude_desc": "이 폴더에 있거나 이 태그가 있는 노트를 뺍니다. 제외가 항상 포함보다 우선합니다.",
+			"add_placeholder": "폴더 또는 태그 추가…",
+			"picker_folders": "폴더",
+			"picker_tags": "태그",
+			"remove_aria": "범위에서 {item} 제거",
+			"clear": "범위 지우기",
+			"clear_tooltip": "볼트 전체로 그래프를 다시 만들기",
+			"summary_included": "{count}개 포함",
+			"summary_excluded": "{count}개 제외",
+			"stats": "범위: {summary}"
 		},
 		"display": {
 			"heading": "표시",

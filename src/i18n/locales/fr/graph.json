@@ -71,7 +71,21 @@
 			"markdown_only": "Markdown uniquement",
 			"markdown_only_desc": "Afficher uniquement les notes Markdown ; désactivé, affiche tous les fichiers indexables",
 			"tags": "Tags",
-			"tags_desc": "Dessiner chaque tag comme un nœud relié aux notes qui le portent ; les tags partagés aident aussi à former les thèmes"
+			"tags_desc": "Dessiner chaque tag comme un nœud relié aux notes qui le portent ; les tags partagés aident aussi à former les thèmes",
+			"heading_active": "Portée · {summary}",
+			"include": "Inclure",
+			"include_desc": "Seulement les notes de ces dossiers ou avec ces tags. Vide signifie tout le coffre.",
+			"exclude": "Exclure",
+			"exclude_desc": "Écarter les notes de ces dossiers ou avec ces tags. L’exclusion l’emporte toujours sur l’inclusion.",
+			"add_placeholder": "Ajouter un dossier ou un tag…",
+			"picker_folders": "Dossiers",
+			"picker_tags": "Tags",
+			"remove_aria": "Retirer {item} de la portée",
+			"clear": "Effacer la portée",
+			"clear_tooltip": "Reconstruire le graphe à partir de tout le coffre",
+			"summary_included": "inclus : {count}",
+			"summary_excluded": "exclus : {count}",
+			"stats": "Portée : {summary}"
 		},
 		"display": {
 			"heading": "Affichage",

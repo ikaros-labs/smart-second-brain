@@ -67,7 +67,21 @@
 			"markdown_only": "Nur Markdown",
 			"markdown_only_desc": "Nur Markdown-Notizen anzeigen; aus zeigt alle indexierbaren Dateien",
 			"tags": "Tags",
-			"tags_desc": "Jeden Tag als Knoten darstellen, der mit den Notizen verknüpft ist, die ihn tragen; gemeinsame Tags helfen auch, Themen zu formen"
+			"tags_desc": "Jeden Tag als Knoten darstellen, der mit den Notizen verknüpft ist, die ihn tragen; gemeinsame Tags helfen auch, Themen zu formen",
+			"heading_active": "Umfang · {summary}",
+			"include": "Einschließen",
+			"include_desc": "Nur Notizen in diesen Ordnern oder mit diesen Tags. Leer bedeutet der ganze Vault.",
+			"exclude": "Ausschließen",
+			"exclude_desc": "Notizen in diesen Ordnern oder mit diesen Tags weglassen. Ausschließen hat immer Vorrang vor Einschließen.",
+			"add_placeholder": "Ordner oder Tag hinzufügen…",
+			"picker_folders": "Ordner",
+			"picker_tags": "Tags",
+			"remove_aria": "{item} aus dem Umfang entfernen",
+			"clear": "Umfang zurücksetzen",
+			"clear_tooltip": "Den Graphen wieder aus dem ganzen Vault aufbauen",
+			"summary_included": "{count} eingeschlossen",
+			"summary_excluded": "{count} ausgeschlossen",
+			"stats": "Umfang: {summary}"
 		},
 		"display": {
 			"heading": "Darstellung",

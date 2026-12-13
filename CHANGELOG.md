@@ -25,6 +25,14 @@ to: `by @user` for whoever wrote the code (`(#553, by @lxsm)`), and a thanks
 to whoever opened an issue the change closed, bug report or feature request
 (`(#603, thanks to @user for #602)`).
 
+## Unreleased
+
+Point the Smart Graph at the part of your vault you are working in.
+
+### New
+
+- **Graph: folder and tag scopes.** The graph panel's Scope section can now include or exclude folders and tags, so the graph, its topics, regions and inferred links are built from just those notes: everything except `4. Archives`, say, or only `thoughts/`. Exclude always wins over include, the scope is remembered across restarts, Immerse stays inside it, and the panel shows when a scope is active with a one-click "Clear scope".
+
 ## 2.8.0 (2026-12-08)
 
 A diagnostics report for bug reports, and a fix for questions from the agent.
