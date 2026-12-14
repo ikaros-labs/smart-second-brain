@@ -220,6 +220,8 @@ export class ItemView {
 	}
 
 	async setState(_state: unknown, _result: unknown): Promise<void> {}
+
+	onPaneMenu(_menu: unknown, _source: string): void {}
 }
 
 export class FileView extends ItemView {

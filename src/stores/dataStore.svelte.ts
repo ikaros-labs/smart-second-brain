@@ -39,6 +39,7 @@ import { getDefaultEmbeddingBatchSize, normalizeEmbeddingBatchSize } from "../ve
 import { type UUIDv7, genUUIDv7 } from "../utils/uuid7Validator";
 
 import { type SmartGraphSettings, DEFAULT_SMART_GRAPH_SETTINGS } from "../types/graph";
+import { EMPTY_SAVED_GRAPHS, type SavedGraphsData, normalizeSavedGraphs } from "../views/smart-graph/savedGraphs";
 import { Logger, applyVerboseLogging } from "../utils/logging";
 import { extractErrorMessage } from "../utils/errorMessage";
 
@@ -272,6 +273,7 @@ export const DEFAULT_SETTINGS: PluginData = {
 
 	// Smart Graph View
 	smartGraphSettings: DEFAULT_SMART_GRAPH_SETTINGS,
+	savedGraphs: EMPTY_SAVED_GRAPHS,
 
 	// Diff view
 	diffViewMode: "two-pane",
@@ -1698,6 +1700,16 @@ export class PluginDataStore {
 		void this.saveSettings();
 	}
 
+	// --- Saved graphs ---
+
+	get savedGraphs(): SavedGraphsData {
+		return this.#data.savedGraphs ?? EMPTY_SAVED_GRAPHS;
+	}
+	set savedGraphs(val: SavedGraphsData) {
+		this.#data.savedGraphs = val;
+		void this.saveSettings();
+	}
+
 	// --- Diff View Mode ---
 
 	get diffViewMode(): DiffViewMode {
@@ -2459,6 +2471,8 @@ async function normalizeLoadedData(
 	// Nested, so the shallow merge above would drop a group added after this data
 	// was saved.
 	mergedData.contentIndexing = { ...DEFAULT_CONTENT_INDEXING, ...mergedData.contentIndexing };
+	// Data from before saved graphs existed has none; a malformed entry is dropped.
+	mergedData.savedGraphs = normalizeSavedGraphs(mergedData.savedGraphs, DEFAULT_SMART_GRAPH_SETTINGS);
 
 	// If the data was written by a newer plugin, skip normalizeAgents() too — it
 	// would rewrite prompt fields using this plugin's older defaults and those

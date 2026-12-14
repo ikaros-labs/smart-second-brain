@@ -85,7 +85,17 @@ import GraphScopeLabel from "./GraphScopeLabel.svelte";
 import { t } from "../../i18n";
 import type { GraphTabModel } from "../../views/smart-graph/graphTabModel.svelte";
 
-const { model }: { model: GraphTabModel } = $props();
+const {
+	model,
+	onGraphMenu,
+	onSaveGraph,
+}: {
+	model: GraphTabModel;
+	/** Open the saved-graph menu at the click. */
+	onGraphMenu?: (event: MouseEvent) => void;
+	/** Save this tab's saved graph (the corner chip's Save). */
+	onSaveGraph?: () => void;
+} = $props();
 
 const plugin = getPlugin();
 const data = getData();
@@ -114,6 +124,32 @@ let settings: SmartGraphSettings = $derived(model.settings);
  * so two tabs with different scopes never read each other's partitions.
  */
 let cacheSignature = "";
+
+// "Save graph" reads the layout from the canvas through the model.
+$effect(() => {
+	const tab = model;
+	tab.layoutProvider = () => canvasComponent?.getLayoutSnapshot() ?? null;
+	return () => {
+		tab.layoutProvider = null;
+	};
+});
+
+/**
+ * Set while the graph on screen came from a saved layout: its positions and
+ * camera are the ones the user saved, so the build's automatic fit and the
+ * refit after topics land are skipped for it.
+ */
+let restoredSavedLayout = false;
+
+function takeSavedLayout() {
+	const layout = model.takePendingLayout();
+	if (layout) restoredSavedLayout = true;
+	return layout;
+}
+
+/** The tab's saved graph, and whether its settings moved on since the save. */
+const savedGraphName = $derived(model.savedGraph?.name ?? null);
+const isGraphDirty = $derived(model.isDirty);
 let isLoading = $state(false);
 /**
  * True while a Leiden compute is in flight (fresh runs only; cache hits are effectively instant
@@ -684,6 +720,13 @@ async function buildGraph() {
 
 		await tick();
 		if (localBuildVersion !== buildVersion) return;
+		if (restoredSavedLayout) {
+			// Opened from a saved graph: the camera is where it was saved.
+			restoredSavedLayout = false;
+			refitAfterTopicsSettle = false;
+			hasBuiltOnce = true;
+			return;
+		}
 		try {
 			canvasComponent?.fitToView();
 		} catch {
@@ -2515,6 +2558,7 @@ function handleHoverPreview(event: MouseEvent, path: string, targetEl: HTMLEleme
       onSendToChat={() => void handleSendToChat()}
       onOpenPaths={(paths) => void handleOpenPaths(paths)}
       onGranularityStep={handleGranularityStep}
+      {takeSavedLayout}
     />
   {/if}
 
@@ -2574,8 +2618,16 @@ function handleHoverPreview(event: MouseEvent, path: string, targetEl: HTMLEleme
   <!-- Top-left, under the same rule as the immerse banner: the toolbar row owns
        the right of the strip, so this truncates before reaching it. Hidden while
        the mobile immerse banner holds the corner. -->
-  {#if !(isImmersed && onMobile) && isGraphScopeActive(settings.scope)}
+  {#if !(isImmersed && onMobile) && (savedGraphName !== null || isGraphScopeActive(settings.scope))}
     <div class="graph-corner">
+      {#if savedGraphName !== null}
+        <span class="graph-corner-name">{savedGraphName}</span>
+        {#if isGraphDirty}
+          <span class="s2b-unsaved-dot" title={t("graph.saved.unsaved")} aria-label={t("graph.saved.unsaved")}></span>
+          <button class="graph-corner-save" onclick={() => onSaveGraph?.()}>{t("graph.saved.save")}</button>
+        {/if}
+        {#if isGraphScopeActive(settings.scope)}<span class="graph-corner-sep">·</span>{/if}
+      {/if}
       <GraphScopeLabel scope={settings.scope} noteCount={noteNodeCount} />
     </div>
   {/if}
@@ -2775,6 +2827,8 @@ function handleHoverPreview(event: MouseEvent, path: string, targetEl: HTMLEleme
     {availableTags}
     onScopeChange={handleScopeChange}
     onToolbarWidth={(width) => (toolbarWidth = width)}
+    {onGraphMenu}
+    hasUnsavedChanges={isGraphDirty}
   />
 </div>
 
@@ -2865,6 +2919,30 @@ function handleHoverPreview(event: MouseEvent, path: string, targetEl: HTMLEleme
     z-index: 11;
     max-width: calc(100% - var(--s2b-graph-toolbar-width, 0px) - 32px);
     pointer-events: none;
+  }
+
+  .graph-corner-name {
+    /* The name is what tells tabs apart; the scope label gives way first. */
+    flex: 0 0 auto;
+    max-width: 60%;
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-semibold);
+    color: var(--text-normal);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .graph-corner-sep {
+    font-size: var(--font-ui-smaller);
+    color: var(--text-faint);
+  }
+
+  button.graph-corner-save {
+    pointer-events: auto;
+    font-size: var(--font-ui-smaller);
+    height: auto;
+    padding: 1px 8px;
   }
 
   /* Same flat surface language as the selection bar — page fill, border, no

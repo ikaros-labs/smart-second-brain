@@ -237,5 +237,24 @@
 		"only": "Solo {items}",
 		"without": "Sin {items}",
 		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "Grafos guardados",
+		"save": "Guardar",
+		"save_as": "Guardar grafo como…",
+		"save_named": "Guardar «{name}»",
+		"open": "Abrir grafo guardado…",
+		"save_as_title": "Guardar grafo como",
+		"copy_name": "Copia de {name}",
+		"name_taken": "Ya existe un grafo guardado llamado «{name}».",
+		"saved_notice": "Grafo «{name}» guardado.",
+		"rename": "Renombrar",
+		"rename_title": "Renombrar grafo guardado",
+		"delete": "Eliminar",
+		"delete_title": "Eliminar grafo guardado",
+		"delete_message": "¿Eliminar «{name}»? Las pestañas que lo muestran siguen abiertas como grafos sin guardar.",
+		"open_placeholder": "Escribe para buscar un grafo guardado…",
+		"none": "Aún no hay grafos guardados. Usa «Guardar grafo como…» en una pestaña de grafo.",
+		"unsaved": "Cambios sin guardar"
 	}
 }

@@ -8,7 +8,10 @@
 		"show_release_notes": "릴리스 노트 보기",
 		"next_pending_change": "다음 대기 중인 변경",
 		"previous_pending_change": "이전 대기 중인 변경",
-		"open_new_smart_graph": "새 스마트 그래프 열기"
+		"open_new_smart_graph": "새 스마트 그래프 열기",
+		"save_smart_graph": "스마트 그래프 저장",
+		"save_smart_graph_as": "다른 이름으로 스마트 그래프 저장…",
+		"open_saved_smart_graph": "저장된 스마트 그래프 열기"
 	},
 	"chat_file_menu": {
 		"rename": "채팅 이름 바꾸기",

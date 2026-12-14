@@ -237,5 +237,24 @@
 		"only": "Seulement {items}",
 		"without": "Sans {items}",
 		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "Graphes enregistrés",
+		"save": "Enregistrer",
+		"save_as": "Enregistrer le graphe sous…",
+		"save_named": "Enregistrer « {name} »",
+		"open": "Ouvrir un graphe enregistré…",
+		"save_as_title": "Enregistrer le graphe sous",
+		"copy_name": "Copie de {name}",
+		"name_taken": "Un graphe enregistré nommé « {name} » existe déjà.",
+		"saved_notice": "Graphe « {name} » enregistré.",
+		"rename": "Renommer",
+		"rename_title": "Renommer le graphe enregistré",
+		"delete": "Supprimer",
+		"delete_title": "Supprimer le graphe enregistré",
+		"delete_message": "Supprimer « {name} » ? Les onglets qui l’affichent restent ouverts comme graphes non enregistrés.",
+		"open_placeholder": "Tapez pour trouver un graphe enregistré…",
+		"none": "Aucun graphe enregistré. Utilisez « Enregistrer le graphe sous… » dans un onglet de graphe.",
+		"unsaved": "Modifications non enregistrées"
 	}
 }

@@ -252,5 +252,24 @@
 		"only": "Samo {items}",
 		"without": "Brez {items}",
 		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "Shranjeni grafi",
+		"save": "Shrani",
+		"save_as": "Shrani graf kot …",
+		"save_named": "Shrani »{name}«",
+		"open": "Odpri shranjen graf …",
+		"save_as_title": "Shrani graf kot",
+		"copy_name": "{name} (kopija)",
+		"name_taken": "Shranjen graf z imenom »{name}« že obstaja.",
+		"saved_notice": "Graf »{name}« je shranjen.",
+		"rename": "Preimenuj",
+		"rename_title": "Preimenuj shranjen graf",
+		"delete": "Izbriši",
+		"delete_title": "Izbriši shranjen graf",
+		"delete_message": "Izbrišem »{name}«? Zavihki, ki ga prikazujejo, ostanejo odprti kot neshranjeni grafi.",
+		"open_placeholder": "Vnesite za iskanje shranjenega grafa …",
+		"none": "Shranjenih grafov še ni. V zavihku grafa uporabite »Shrani graf kot …«.",
+		"unsaved": "Neshranjene spremembe"
 	}
 }

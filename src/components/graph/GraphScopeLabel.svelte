@@ -40,6 +40,7 @@ const tooltip = $derived(
 
 <style>
   .s2b-graph-scope-label {
+    min-width: 0;
     font-size: var(--font-ui-smaller);
     color: var(--text-muted);
     white-space: nowrap;

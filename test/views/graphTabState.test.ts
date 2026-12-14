@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type SecondBrainPlugin from "../../src/main";
 import { DEFAULT_SMART_GRAPH_SETTINGS, type SmartGraphSettings } from "../../src/types/graph";
 
-const store = vi.hoisted(() => ({ smartGraphSettings: undefined as unknown }));
+const store = vi.hoisted(() => ({
+	smartGraphSettings: undefined as unknown,
+	savedGraphs: { version: 1, graphs: [] } as unknown,
+}));
 vi.mock("../../src/stores/dataStore.svelte", () => ({ getData: () => store }));
 
 import { SmartGraphView } from "../../src/views/smart-graph/SmartGraphView";
@@ -105,5 +108,56 @@ describe("graph tab state", () => {
 		const reordered = Object.fromEntries(Object.entries(tab).reverse()) as typeof tab;
 		expect(tabSettingsSignature(reordered)).toBe(tabSettingsSignature(tab));
 		expect(tabSettingsSignature({ ...tab, showTags: !tab.showTags })).not.toBe(tabSettingsSignature(tab));
+	});
+});
+
+describe("saved graph tab state", () => {
+	beforeEach(() => {
+		store.smartGraphSettings = globalSettings();
+		store.savedGraphs = { version: 1, graphs: [] };
+	});
+
+	it("keeps the saved graph id through getState and setState", async () => {
+		const settings = extractTabSettings(globalSettings({ leidenResolution: 2 }));
+		store.savedGraphs = {
+			version: 1,
+			graphs: [
+				{ id: "g1", name: "Thinking", settings, camera: null, positions: { paths: [], xy: [] }, savedAt: 1 },
+			],
+		};
+		const a = newView();
+		await a.setState(encodeGraphViewState(settings, "g1"), { history: false });
+		expect(a.model.savedGraphId).toBe("g1");
+		// (The obsidian mock shadows getDisplayText with an instance field, so check its source.)
+		expect(a.model.savedGraph?.name).toBe("Thinking");
+		expect(a.model.isDirty).toBe(false);
+
+		a.model.update({ leidenResolution: 3 });
+		expect(a.model.isDirty).toBe(true);
+		const b = newView();
+		await b.setState(JSON.parse(JSON.stringify(a.getState())), { history: false });
+		expect(b.model.savedGraphId).toBe("g1");
+		expect(b.model.tabSettings.leidenResolution).toBe(3);
+		expect(b.model.isDirty).toBe(true);
+	});
+
+	it("opens as an ordinary tab when its saved graph was deleted", async () => {
+		const view = newView();
+		await view.setState(encodeGraphViewState(extractTabSettings(globalSettings()), "gone"), { history: false });
+		expect(view.model.savedGraphId).toBeNull();
+	});
+
+	it("does not write a saved graph's changes back as the new-graph default", async () => {
+		const settings = extractTabSettings(globalSettings());
+		store.savedGraphs = {
+			version: 1,
+			graphs: [{ id: "g1", name: "T", settings, camera: null, positions: { paths: [], xy: [] }, savedAt: 1 }],
+		};
+		const view = newView();
+		await view.setState(encodeGraphViewState(settings, "g1"), { history: false });
+		view.model.update({ leidenResolution: 7 });
+		expect((store.smartGraphSettings as SmartGraphSettings).leidenResolution).toBe(
+			DEFAULT_SMART_GRAPH_SETTINGS.leidenResolution,
+		);
 	});
 });

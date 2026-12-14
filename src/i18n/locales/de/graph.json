@@ -222,5 +222,24 @@
 		"only": "Nur {items}",
 		"without": "Ohne {items}",
 		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "Gespeicherte Graphen",
+		"save": "Speichern",
+		"save_as": "Graph speichern unter…",
+		"save_named": "„{name}“ speichern",
+		"open": "Gespeicherten Graph öffnen…",
+		"save_as_title": "Graph speichern unter",
+		"copy_name": "{name} Kopie",
+		"name_taken": "Ein gespeicherter Graph namens „{name}“ existiert bereits.",
+		"saved_notice": "Graph „{name}“ gespeichert.",
+		"rename": "Umbenennen",
+		"rename_title": "Gespeicherten Graph umbenennen",
+		"delete": "Löschen",
+		"delete_title": "Gespeicherten Graph löschen",
+		"delete_message": "„{name}“ löschen? Tabs, die ihn zeigen, bleiben als ungespeicherte Graphen offen.",
+		"open_placeholder": "Tippen, um einen gespeicherten Graph zu finden…",
+		"none": "Noch keine gespeicherten Graphen. Nutze „Graph speichern unter…“ in einem Graph-Tab.",
+		"unsaved": "Ungespeicherte Änderungen"
 	}
 }

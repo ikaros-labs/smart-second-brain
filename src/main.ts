@@ -75,6 +75,7 @@ import {
 } from "./views/releaseNotes/ReleaseNotesView";
 import { SmartGraphView, VIEW_TYPE_SMART_GRAPH } from "./views/smart-graph/SmartGraphView";
 import { type GraphTabSettings, encodeGraphViewState, extractTabSettings } from "./views/smart-graph/graphTabState";
+import { openSavedGraphPicker, saveGraph, saveGraphAs } from "./views/smart-graph/savedGraphActions";
 import { EMPTY_GRAPH_SCOPE } from "./types/graph";
 import SettingsTab from "./views/settings/Settings";
 import { VectorStoreService, waitForVectorStore } from "./vectorstore";
@@ -635,6 +636,37 @@ export default class SecondBrainPlugin extends Plugin {
 			name: t("plugin.commands.open_new_smart_graph"),
 			icon: "git-fork",
 			callback: () => void this.openNewSmartGraph(),
+		});
+
+		// Saving needs a graph tab to save: available while one is active.
+		const activeGraphView = () => this.app.workspace.getActiveViewOfType(SmartGraphView);
+		this.addCommand({
+			id: "save-smart-graph",
+			name: t("plugin.commands.save_smart_graph"),
+			icon: "save",
+			checkCallback: (checking) => {
+				const view = activeGraphView();
+				if (!view) return false;
+				if (!checking) void saveGraph(this.app, view);
+				return true;
+			},
+		});
+		this.addCommand({
+			id: "save-smart-graph-as",
+			name: t("plugin.commands.save_smart_graph_as"),
+			icon: "bookmark-plus",
+			checkCallback: (checking) => {
+				const view = activeGraphView();
+				if (!view) return false;
+				if (!checking) void saveGraphAs(this.app, view);
+				return true;
+			},
+		});
+		this.addCommand({
+			id: "open-saved-smart-graph",
+			name: t("plugin.commands.open_saved_smart_graph"),
+			icon: "folder-open",
+			callback: () => openSavedGraphPicker(this.app),
 		});
 
 		// DISABLED FOR INITIAL RELEASE — see the Note Context registerView block above.

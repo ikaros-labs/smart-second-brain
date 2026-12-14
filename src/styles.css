@@ -1827,3 +1827,30 @@ body.is-mobile .s2b-tool-output-content pre .clickable-icon {
 .s2b-scope-suggest-count {
 	color: var(--text-muted);
 }
+
+/* "Open saved graph": name on the left, rename/delete on the right. */
+.s2b-saved-graph-suggestion {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.s2b-saved-graph-suggestion-title {
+	flex: 1;
+	min-width: 0;
+}
+
+.s2b-saved-graph-suggestion-actions {
+	display: flex;
+	gap: var(--size-2-1);
+}
+
+/* "Unsaved changes" mark for a saved graph (corner chip, toolbar button). */
+.s2b-unsaved-dot {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--interactive-accent);
+	flex: none;
+}

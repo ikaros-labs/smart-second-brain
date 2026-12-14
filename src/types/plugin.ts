@@ -2,6 +2,7 @@ import type { StoredProviderState } from "../stores/dataStore.svelte";
 import type { ProviderInstanceMeta } from "../types/provider/index";
 import type { UUIDv7 } from "../utils/uuid7Validator";
 import type { SmartGraphSettings } from "./graph";
+import type { SavedGraphsData } from "../views/smart-graph/savedGraphs";
 
 /** The optional file groups whose contents can be indexed. See `contentGroupOf` in `utils/fileFiltering.ts`. */
 export type ContentGroup = "pdfs" | "chats" | "data";
@@ -668,6 +669,12 @@ export interface PluginData {
 	 * Settings for the Smart Graph View.
 	 */
 	smartGraphSettings: SmartGraphSettings;
+
+	/**
+	 * Named snapshots of graph tabs ("Save graph as…"): settings, camera and
+	 * node positions. Versioned; read through `normalizeSavedGraphs`.
+	 */
+	savedGraphs: SavedGraphsData;
 
 	/**
 	 * Diff visualization mode in reading view.

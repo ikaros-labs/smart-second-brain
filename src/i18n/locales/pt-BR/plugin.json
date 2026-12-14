@@ -8,7 +8,10 @@
 		"show_release_notes": "Mostrar notas da versão",
 		"next_pending_change": "Próxima alteração pendente",
 		"previous_pending_change": "Alteração pendente anterior",
-		"open_new_smart_graph": "Abrir novo grafo inteligente"
+		"open_new_smart_graph": "Abrir novo grafo inteligente",
+		"save_smart_graph": "Salvar grafo inteligente",
+		"save_smart_graph_as": "Salvar grafo inteligente como…",
+		"open_saved_smart_graph": "Abrir grafo inteligente salvo"
 	},
 	"chat_file_menu": {
 		"rename": "Renomear chat",
