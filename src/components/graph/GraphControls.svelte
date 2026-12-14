@@ -4,13 +4,18 @@ import Button from "../ui/Button.svelte";
 import RangeSlider from "../ui/RangeSlider.svelte";
 import Toggle from "../ui/Toggle.svelte";
 import SettingContainer from "../settings/SettingContainer.svelte";
+import GraphScopeList from "./GraphScopeList.svelte";
+import type { ScopeFolderOption } from "../../utils/scopeOptions";
 import { t } from "../../i18n";
 import { isMobileUI } from "../../utils/platform";
 import {
 	type SmartGraphSettings,
 	type GraphData,
 	type SpaceSegment,
+	type GraphScope,
 	DEFAULT_SMART_GRAPH_SETTINGS,
+	EMPTY_GRAPH_SCOPE,
+	isGraphScopeActive,
 } from "../../types/graph";
 import { maxGranularityLevel, MIN_GRANULARITY_LEVEL } from "../../utils/topicHierarchy";
 
@@ -77,6 +82,12 @@ interface Props {
 	 * exit button) and the row wraps on narrow phones.
 	 */
 	onToolbarWidth?: (width: number) => void;
+	/** The vault's folders, offered by the Scope pickers. */
+	availableFolders?: ScopeFolderOption[];
+	/** The vault's tags, offered by the Scope pickers. */
+	availableTags?: string[];
+	/** Replace the graph's folder/tag scope (persisted, triggers a rebuild). */
+	onScopeChange?: (scope: GraphScope) => void;
 }
 
 let {
@@ -111,7 +122,23 @@ let {
 	isImmersed = false,
 	onExitImmerse,
 	onToolbarWidth,
+	availableFolders = [],
+	availableTags = [],
+	onScopeChange,
 }: Props = $props();
+
+let scope = $derived(settings.scope ?? EMPTY_GRAPH_SCOPE);
+let scopeActive = $derived(isGraphScopeActive(scope));
+
+/** "2 included · 1 excluded", or "" for the whole vault. */
+let scopeSummary = $derived.by(() => {
+	const included = scope.includeFolders.length + scope.includeTags.length;
+	const excluded = scope.excludeFolders.length + scope.excludeTags.length;
+	const parts: string[] = [];
+	if (included > 0) parts.push(t("graph.controls.scope.summary_included", { count: included }));
+	if (excluded > 0) parts.push(t("graph.controls.scope.summary_excluded", { count: excluded }));
+	return parts.join(" · ");
+});
 
 /** Measured width of the toolbar row; reported up so the immerse banner can
  *  cap itself against it instead of hardcoding a button-count guess. */
@@ -430,9 +457,9 @@ $effect(() => {
         {#if isLoading}
           <span class="loading-label">{loadingLabel}</span>
         {:else if graphStats}
-          {t("graph.controls.stats.notes", { count: nodeCount })} · {t("graph.controls.stats.unlinked", { count: graphStats.unlinkedNotes })} · {t("graph.controls.stats.links", { count: graphStats.wikiEdges })}{#if graphStats.semanticEdges > 0}{" "}· {t("graph.controls.stats.inferred", { count: graphStats.semanticEdges })}{/if}
+          {#if scopeActive}<span class="s2b-scope-stats">{t("graph.controls.scope.stats", { summary: scopeSummary })}</span>{" "}·{" "}{/if}{t("graph.controls.stats.notes", { count: nodeCount })} · {t("graph.controls.stats.unlinked", { count: graphStats.unlinkedNotes })} · {t("graph.controls.stats.links", { count: graphStats.wikiEdges })}{#if graphStats.semanticEdges > 0}{" "}· {t("graph.controls.stats.inferred", { count: graphStats.semanticEdges })}{/if}
         {:else}
-          {t("graph.controls.stats.notes", { count: nodeCount })}
+          {#if scopeActive}<span class="s2b-scope-stats">{t("graph.controls.scope.stats", { summary: scopeSummary })}</span>{" "}·{" "}{/if}{t("graph.controls.stats.notes", { count: nodeCount })}
         {/if}
       </span>
     </div>
@@ -553,8 +580,40 @@ $effect(() => {
          controls reached on every visit stay at the top, where the topic list
          can also sit directly under the settings that produce it. -->
     <div class="setting-group">
-      <SettingContainer name={t("graph.controls.scope.heading")} isHeading />
+      <SettingContainer
+        name={scopeActive
+          ? t("graph.controls.scope.heading_active", { summary: scopeSummary })
+          : t("graph.controls.scope.heading")}
+        isHeading
+        class="s2b-section-heading--action"
+      >
+        {#if scopeActive}
+          <Button
+            buttonText={t("graph.controls.scope.clear")}
+            tooltip={t("graph.controls.scope.clear_tooltip")}
+            onClick={() => onScopeChange?.({ ...EMPTY_GRAPH_SCOPE })}
+          />
+        {/if}
+      </SettingContainer>
       <div class="setting-items">
+    <GraphScopeList
+      name={t("graph.controls.scope.include")}
+      desc={t("graph.controls.scope.include_desc")}
+      folders={scope.includeFolders}
+      tags={scope.includeTags}
+      {availableFolders}
+      {availableTags}
+      onchange={(folders, tags) => onScopeChange?.({ ...scope, includeFolders: folders, includeTags: tags })}
+    />
+    <GraphScopeList
+      name={t("graph.controls.scope.exclude")}
+      desc={t("graph.controls.scope.exclude_desc")}
+      folders={scope.excludeFolders}
+      tags={scope.excludeTags}
+      {availableFolders}
+      {availableTags}
+      onchange={(folders, tags) => onScopeChange?.({ ...scope, excludeFolders: folders, excludeTags: tags })}
+    />
     <SettingContainer
       name={t("graph.controls.scope.markdown_only")}
       desc={t("graph.controls.scope.markdown_only_desc")}
@@ -982,6 +1041,11 @@ $effect(() => {
 
   .loading-label {
     color: var(--text-faint);
+  }
+
+  /* Accented so a narrowed graph never passes for the whole vault. */
+  .s2b-scope-stats {
+    color: var(--text-accent);
   }
 
   .section-label {

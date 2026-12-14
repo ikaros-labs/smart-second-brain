@@ -71,7 +71,22 @@
 			"markdown_only": "Somente Markdown",
 			"markdown_only_desc": "Mostrar apenas notas Markdown; desativado mostra todos os arquivos indexáveis",
 			"tags": "Tags",
-			"tags_desc": "Desenhar cada tag como um nó ligado às notas que a contêm; tags compartilhadas também ajudam a formar os tópicos"
+			"tags_desc": "Desenhar cada tag como um nó ligado às notas que a contêm; tags compartilhadas também ajudam a formar os tópicos",
+			"heading_active": "Escopo · {summary}",
+			"include": "Incluir",
+			"include_desc": "Só notas nestas pastas ou com estas tags. Vazio significa o cofre inteiro.",
+			"exclude": "Excluir",
+			"exclude_desc": "Deixa de fora notas nestas pastas ou com estas tags. Excluir sempre vence incluir.",
+			"remove_aria": "Remover {item} do escopo",
+			"clear": "Limpar escopo",
+			"clear_tooltip": "Montar o grafo com o cofre inteiro de novo",
+			"summary_included": "incluídas: {count}",
+			"summary_excluded": "excluídas: {count}",
+			"stats": "Escopo: {summary}",
+			"add_folder": "Adicionar uma pasta",
+			"add_tag": "Adicionar uma tag",
+			"search_folders": "Digite para encontrar uma pasta…",
+			"search_tags": "Digite para encontrar uma tag…"
 		},
 		"display": {
 			"heading": "Exibição",

@@ -67,7 +67,22 @@
 			"markdown_only": "Yalnızca Markdown",
 			"markdown_only_desc": "Yalnızca Markdown notlarını göster; kapalıyken dizinlenebilir tüm dosyalar gösterilir",
 			"tags": "Etiketler",
-			"tags_desc": "Her etiketi, onu taşıyan notlara bağlı bir düğüm olarak çiz; ortak etiketler konuların şekillenmesine de yardımcı olur"
+			"tags_desc": "Her etiketi, onu taşıyan notlara bağlı bir düğüm olarak çiz; ortak etiketler konuların şekillenmesine de yardımcı olur",
+			"heading_active": "Kapsam · {summary}",
+			"include": "Dahil et",
+			"include_desc": "Yalnızca bu klasörlerdeki ya da bu etiketleri taşıyan notlar. Boşsa tüm kasa.",
+			"exclude": "Hariç tut",
+			"exclude_desc": "Bu klasörlerdeki ya da bu etiketleri taşıyan notları dışarıda bırak. Hariç tutma her zaman dahil etmeye üstün gelir.",
+			"remove_aria": "{item} kapsamdan kaldır",
+			"clear": "Kapsamı temizle",
+			"clear_tooltip": "Grafiği yeniden tüm kasadan oluştur",
+			"summary_included": "dahil: {count}",
+			"summary_excluded": "hariç: {count}",
+			"stats": "Kapsam: {summary}",
+			"add_folder": "Klasör ekle",
+			"add_tag": "Etiket ekle",
+			"search_folders": "Klasör bulmak için yazın…",
+			"search_tags": "Etiket bulmak için yazın…"
 		},
 		"display": {
 			"heading": "Görünüm",

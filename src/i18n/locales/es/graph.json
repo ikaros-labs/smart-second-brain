@@ -71,7 +71,22 @@
 			"markdown_only": "Solo Markdown",
 			"markdown_only_desc": "Mostrar solo notas Markdown; desactivado muestra todos los archivos indexables",
 			"tags": "Etiquetas",
-			"tags_desc": "Dibujar cada etiqueta como un nodo enlazado a las notas que la llevan; las etiquetas compartidas también ayudan a dar forma a los temas"
+			"tags_desc": "Dibujar cada etiqueta como un nodo enlazado a las notas que la llevan; las etiquetas compartidas también ayudan a dar forma a los temas",
+			"heading_active": "Alcance · {summary}",
+			"include": "Incluir",
+			"include_desc": "Solo notas en estas carpetas o con estas etiquetas. Vacío significa toda la bóveda.",
+			"exclude": "Excluir",
+			"exclude_desc": "Deja fuera las notas en estas carpetas o con estas etiquetas. Excluir siempre gana a incluir.",
+			"remove_aria": "Quitar {item} del alcance",
+			"clear": "Borrar alcance",
+			"clear_tooltip": "Volver a construir el grafo con toda la bóveda",
+			"summary_included": "incluidas: {count}",
+			"summary_excluded": "excluidas: {count}",
+			"stats": "Alcance: {summary}",
+			"add_folder": "Añadir una carpeta",
+			"add_tag": "Añadir una etiqueta",
+			"search_folders": "Escribe para buscar una carpeta…",
+			"search_tags": "Escribe para buscar una etiqueta…"
 		},
 		"display": {
 			"heading": "Visualización",

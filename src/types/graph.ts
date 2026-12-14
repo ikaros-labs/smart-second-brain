@@ -220,6 +220,77 @@ export interface SmartGraphSettings {
 	 * the before/after that shows what the clustering actually contributed.
 	 */
 	showTopics: boolean;
+	/**
+	 * Which part of the vault the graph is built from. Applied before the graph
+	 * and its topics are built, so topics, regions, bridges and inferred links
+	 * only ever see scoped notes. Empty (the default) is the whole vault.
+	 */
+	scope: GraphScope;
+}
+
+/**
+ * A folder/tag scope for the graph.
+ *
+ * Include lists narrow the graph to notes in any of the folders *or* carrying
+ * any of the tags; both empty means the whole vault. Exclude lists drop notes
+ * in any of the folders or carrying any of the tags, and always win over
+ * include. Folders are vault-relative paths without a trailing slash and match
+ * their whole subtree (`thoughts` matches `thoughts/a/b.md`, never
+ * `thoughts-old/c.md`). Tags carry their `#` and match nested tags (`#work`
+ * matches `#work/meeting`).
+ */
+export interface GraphScope {
+	includeFolders: string[];
+	includeTags: string[];
+	excludeFolders: string[];
+	excludeTags: string[];
+}
+
+export const EMPTY_GRAPH_SCOPE: GraphScope = {
+	includeFolders: [],
+	includeTags: [],
+	excludeFolders: [],
+	excludeTags: [],
+};
+
+/** Whether the scope narrows the graph at all. */
+export function isGraphScopeActive(scope: GraphScope): boolean {
+	return (
+		scope.includeFolders.length > 0 ||
+		scope.includeTags.length > 0 ||
+		scope.excludeFolders.length > 0 ||
+		scope.excludeTags.length > 0
+	);
+}
+
+/**
+ * Read a persisted scope defensively. Settings saved before scopes existed
+ * have none, and that means the whole vault; a partial or malformed value
+ * keeps whichever lists are valid.
+ */
+export function normalizeGraphScope(raw: unknown): GraphScope {
+	const source = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+	const list = (value: unknown): string[] =>
+		Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.length > 0) : [];
+	return {
+		includeFolders: list(source.includeFolders),
+		includeTags: list(source.includeTags),
+		excludeFolders: list(source.excludeFolders),
+		excludeTags: list(source.excludeTags),
+	};
+}
+
+/**
+ * The graph settings to use, from whatever is persisted: shipped defaults
+ * under the stored values, with the scope normalized so older settings load
+ * as "whole vault".
+ */
+export function resolveSmartGraphSettings(stored: Partial<SmartGraphSettings> | null | undefined): SmartGraphSettings {
+	return {
+		...DEFAULT_SMART_GRAPH_SETTINGS,
+		...(stored ?? {}),
+		scope: normalizeGraphScope(stored?.scope),
+	};
 }
 
 /**
@@ -259,6 +330,7 @@ export const DEFAULT_SMART_GRAPH_SETTINGS: SmartGraphSettings = {
 	showClusterLabels: true,
 	showTopicHulls: true,
 	showTopics: true,
+	scope: EMPTY_GRAPH_SCOPE,
 };
 
 export const THEME_COLOR_VARS = [

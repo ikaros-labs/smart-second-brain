@@ -67,7 +67,22 @@
 			"markdown_only": "Markdown only",
 			"markdown_only_desc": "Show only Markdown notes; off shows all indexable files",
 			"tags": "Tags",
-			"tags_desc": "Draw each tag as a node linked to the notes that carry it; shared tags also help shape topics"
+			"tags_desc": "Draw each tag as a node linked to the notes that carry it; shared tags also help shape topics",
+			"heading_active": "Scope · {summary}",
+			"include": "Include",
+			"include_desc": "Only notes in these folders or with these tags. Empty means the whole vault.",
+			"exclude": "Exclude",
+			"exclude_desc": "Leave out notes in these folders or with these tags. Exclude always wins over include.",
+			"remove_aria": "Remove {item} from the scope",
+			"clear": "Clear scope",
+			"clear_tooltip": "Build the graph from the whole vault again",
+			"summary_included": "{count} included",
+			"summary_excluded": "{count} excluded",
+			"stats": "Scope: {summary}",
+			"add_folder": "Add a folder",
+			"add_tag": "Add a tag",
+			"search_folders": "Type to find a folder…",
+			"search_tags": "Type to find a tag…"
 		},
 		"display": {
 			"heading": "Display",

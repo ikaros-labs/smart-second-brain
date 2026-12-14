@@ -4,6 +4,7 @@ import { untrack, tick, onDestroy } from "svelte";
 import { getAllTags, Notice, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { settingsAction, showActionNotice } from "../../utils/actionNotice";
 import { getPlugin } from "../../stores/state.svelte";
+import { buildScopeFolderOptions, type ScopeFolderOption } from "../../utils/scopeOptions";
 import { getData } from "../../stores/dataStore.svelte";
 import { getIndexableVaultFiles, isAgentFilePath, isEmbeddableFile } from "../../utils/fileFiltering";
 import { Logger } from "../../utils/logging";
@@ -15,7 +16,8 @@ import {
 	type GraphNode,
 	type SpaceSegment,
 	type SmartGraphSettings,
-	DEFAULT_SMART_GRAPH_SETTINGS,
+	type GraphScope,
+	resolveSmartGraphSettings,
 	generateClusterColors,
 	THEME_COLOR_VARS,
 } from "../../types/graph";
@@ -101,10 +103,7 @@ void loadPersistedTopicCaches();
 
 // Graph state
 
-let settings: SmartGraphSettings = $derived({
-	...DEFAULT_SMART_GRAPH_SETTINGS,
-	...(data.smartGraphSettings ?? {}),
-});
+let settings: SmartGraphSettings = $derived(resolveSmartGraphSettings(data.smartGraphSettings));
 let isLoading = $state(false);
 /**
  * True while a Leiden compute is in flight (fresh runs only; cache hits are effectively instant
@@ -149,13 +148,11 @@ let leidenCommunities: Record<string, number> = $state({});
 // cache live in `topicCaches` — module-scoped so they survive view reopen,
 // and persisted to IndexedDB so they survive an Obsidian restart too.)
 
-// Filter state
-let selectedFolders: string[] = $state([]);
-let selectedTags: string[] = $state([]);
+// Filter state. Folders and tags come from the persisted scope (settings.scope).
 let selectedExtensions: string[] = $state([]);
 
 // Available filters
-let availableFolders: string[] = $state([]);
+let availableFolders: ScopeFolderOption[] = $state([]);
 let availableTags: string[] = $state([]);
 let availableExtensions: string[] = $state([]);
 
@@ -407,9 +404,11 @@ function getFilter(): GraphFilter {
 	// `markdownOnly` narrows to just .md; explicit extension picks (if any) still win.
 	const extensions = selectedExtensions.length > 0 ? selectedExtensions : settings.markdownOnly ? ["md"] : undefined;
 	return {
-		folders: selectedFolders.length > 0 ? selectedFolders : undefined,
-		tags: selectedTags.length > 0 ? selectedTags : undefined,
+		folders: settings.scope.includeFolders.length > 0 ? settings.scope.includeFolders : undefined,
+		tags: settings.scope.includeTags.length > 0 ? settings.scope.includeTags : undefined,
 		extensions,
+		excludeFolders: settings.scope.excludeFolders.length > 0 ? settings.scope.excludeFolders : undefined,
+		excludeTags: settings.scope.excludeTags.length > 0 ? settings.scope.excludeTags : undefined,
 	};
 }
 
@@ -418,6 +417,8 @@ function createAutoRebuildSignature(filter: GraphFilter): string {
 		folders: [...(filter.folders ?? [])].sort(),
 		tags: [...(filter.tags ?? [])].sort(),
 		extensions: [...(filter.extensions ?? [])].sort(),
+		excludeFolders: [...(filter.excludeFolders ?? [])].sort(),
+		excludeTags: [...(filter.excludeTags ?? [])].sort(),
 		showWikiLinks: settings.showWikiLinks,
 		markdownOnly: settings.markdownOnly,
 		showTags: settings.showTags ?? false,
@@ -436,18 +437,9 @@ function resolveThemeColors(): string[] {
 function loadFilterOptions() {
 	const vaultFiles = getIndexableVaultFiles(plugin.app.vault);
 
-	// Folders: Get unique top-level and second-level folders
-	const folders = new Set<string>();
-	for (const file of vaultFiles) {
-		const parts = file.path.split("/");
-		if (parts.length > 1) {
-			folders.add(parts[0]);
-			if (parts.length > 2) {
-				folders.add(`${parts[0]}/${parts[1]}`);
-			}
-		}
-	}
-	availableFolders = [...folders].sort();
+	// Folders: only those holding a note the graph would show, with recursive
+	// counts — attachment-only folders (screenshot dumps) are left out.
+	availableFolders = buildScopeFolderOptions(vaultFiles, settings.markdownOnly);
 
 	// Tags: Get all unique tags from the vault (only md files have metadata)
 	const tags = new Set<string>();
@@ -555,6 +547,9 @@ async function buildGraph() {
 		await loadPersistedTopicCaches();
 		if (localBuildVersion !== buildVersion) return;
 
+		// The scope picker lists the vault's folders and tags; refresh them with
+		// every build so the first open already has them.
+		loadFilterOptions();
 		const filter = getFilter();
 		const { graphData: wikiData } = buildWikiGraph(
 			plugin.app,
@@ -699,8 +694,7 @@ async function buildGraph() {
 // including leidenResolution changes that should NOT trigger a rebuild).
 let buildGraphSignature = $derived(
 	JSON.stringify({
-		folders: selectedFolders,
-		tags: selectedTags,
+		scope: settings.scope,
 		extensions: selectedExtensions,
 		showWikiLinks: settings.showWikiLinks,
 		markdownOnly: settings.markdownOnly,
@@ -1249,12 +1243,15 @@ function handleSettingsChange(partial: Partial<SmartGraphSettings>) {
 	}
 }
 
-function handleFolderFilterChange(folders: string[]) {
-	selectedFolders = folders;
-}
-
-function handleTagFilterChange(tags: string[]) {
-	selectedTags = tags;
+/**
+ * Replace the graph's folder/tag scope. Persisted with the other graph
+ * settings; the rebuild signature picks it up and rebuilds the graph and its
+ * topics from the scoped notes only. A selection made in the old node set
+ * refers to notes that may no longer be there, so it is dropped.
+ */
+function handleScopeChange(scope: GraphScope) {
+	handleClearSelection();
+	handleSettingsChange({ scope });
 }
 
 function handleExtensionFilterChange(extensions: string[]) {
@@ -2758,6 +2755,9 @@ function handleHoverPreview(event: MouseEvent, path: string, targetEl: HTMLEleme
     bind:isCollapsed={isControlsCollapsed}
     {isImmersed}
     onExitImmerse={handleExitImmerse}
+    {availableFolders}
+    {availableTags}
+    onScopeChange={handleScopeChange}
     onToolbarWidth={(width) => (toolbarWidth = width)}
   />
 </div>

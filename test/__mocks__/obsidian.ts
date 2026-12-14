@@ -141,6 +141,9 @@ export class SuggestModal<T> {
 	onChooseSuggestion = vi.fn();
 }
 
+/** Base for fuzzy suggesters (`ScopeSuggestModal`); present for the same reason as SuggestModal. */
+export class FuzzySuggestModal<T> extends SuggestModal<T> {}
+
 export class Component {
 	load(): void {}
 	unload(): void {}

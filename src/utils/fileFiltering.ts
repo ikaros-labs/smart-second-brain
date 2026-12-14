@@ -171,6 +171,14 @@ const NON_EMBEDDABLE_EXTENSIONS = new Set([
 ]);
 
 /**
+ * Whether files with this extension carry no prose (images, audio, video,
+ * archives, Bases/Excalidraw scenes): attachments rather than notes.
+ */
+export function isNonEmbeddableExtension(extension: string): boolean {
+	return NON_EMBEDDABLE_EXTENSIONS.has(extension.toLowerCase());
+}
+
+/**
  * Returns `true` when the file holds text content that can be read and
  * indexed for full-text / embedding search.
  */
