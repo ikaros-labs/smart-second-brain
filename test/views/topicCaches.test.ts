@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { GraphEdge } from "../../src/types/graph";
 import {
 	decodeTopicCaches,
 	encodeTopicCaches,
 	clearCachedPartitions,
-	getActiveGraphSignature,
+	enterGraphCache,
 	getCachedGranularityLadder,
 	getCachedPartition,
 	getCachedResolution,
@@ -13,8 +13,9 @@ import {
 	setCachedPartition,
 	setCachedResolution,
 	setCachedSemanticEdges,
+	MAX_CACHED_GRAPHS,
+	resetTopicCachesForTests,
 	snapshotTopicCaches,
-	swapActiveGraphCache,
 	type TopicCacheSnapshot,
 } from "../../src/views/smart-graph/topicCaches";
 
@@ -142,160 +143,154 @@ describe("encodeTopicCaches / decodeTopicCaches", () => {
 	});
 });
 
-describe("swapActiveGraphCache", () => {
-	it("archives the outgoing graph and restores it when its signature returns", () => {
-		// Establish a "full graph" slot with content.
-		swapActiveGraphCache("swap-full");
-		setCachedPartition("swap-full", "7:1:fused", { "a.md": 0, "b.md": 1 });
-		setCachedGranularityLadder("swap-full", [0.5, 1.5]);
+describe("enterGraphCache", () => {
+	beforeEach(() => resetTopicCachesForTests());
 
-		// Immerse: different signature, nothing cached for it yet.
-		expect(swapActiveGraphCache("swap-immersed")).toBe(false);
-		expect(getCachedPartition("swap-immersed", "7:1:fused")).toBeUndefined();
-		expect(getCachedGranularityLadder("swap-immersed")).toBeNull();
-		setCachedPartition("swap-immersed", "7:1:fused", { "a.md": 0 });
+	it("restores a graph's derivations when a tab returns to it", () => {
+		setCachedPartition("full", "7:1:fused", { "a.md": 0, "b.md": 1 });
+		setCachedGranularityLadder("full", [0.5, 1.5]);
+		expect(enterGraphCache("full")).toBe(true);
 
-		// Exit immerse: the full graph's derivations come back untouched.
-		expect(swapActiveGraphCache("swap-full")).toBe(true);
-		expect(getCachedPartition("swap-full", "7:1:fused")).toEqual({ "a.md": 0, "b.md": 1 });
-		expect(getCachedGranularityLadder("swap-full")).toEqual([0.5, 1.5]);
+		// Immerse: a different graph with nothing cached yet.
+		expect(enterGraphCache("immersed", { signature: "full", resolution: 1 })).toBe(false);
+		setCachedPartition("immersed", "7:1:fused", { "a.md": 0 });
 
-		// And re-immersing restores the immersed slot too.
-		expect(swapActiveGraphCache("swap-immersed")).toBe(true);
-		expect(getCachedPartition("swap-immersed", "7:1:fused")).toEqual({ "a.md": 0 });
+		// Exit: the full graph's derivations are still there.
+		expect(enterGraphCache("full", { signature: "immersed", resolution: 1 })).toBe(true);
+		expect(getCachedPartition("full", "7:1:fused")).toEqual({ "a.md": 0, "b.md": 1 });
+		expect(getCachedGranularityLadder("full")).toEqual([0.5, 1.5]);
+		expect(getCachedPartition("immersed", "7:1:fused")).toEqual({ "a.md": 0 });
 	});
 
 	it("keeps granularity per graph across an immerse round-trip", () => {
-		// Full graph viewed at γ 1.0.
-		swapActiveGraphCache("res-full");
 		setCachedPartition("res-full", "7:1:fused", { "a.md": 0 });
 		setCachedResolution("res-full", 1.0);
 
-		// Immerse and dial the topics finer — a statement about the subset.
-		swapActiveGraphCache("res-immersed", 1.0);
+		enterGraphCache("res-immersed", { signature: "res-full", resolution: 1.0 });
 		setCachedPartition("res-immersed", "7:4.2:fused", { "a.md": 0 });
 		setCachedResolution("res-immersed", 4.2);
 
-		// Exiting restores the full graph's own γ, not the immersed one.
-		expect(swapActiveGraphCache("res-full", 4.2)).toBe(true);
+		expect(enterGraphCache("res-full", { signature: "res-immersed", resolution: 4.2 })).toBe(true);
 		expect(getCachedResolution("res-full")).toBe(1.0);
-
-		// …and re-immersing brings the subset's γ back.
-		expect(swapActiveGraphCache("res-immersed", 1.0)).toBe(true);
 		expect(getCachedResolution("res-immersed")).toBe(4.2);
 	});
 
 	it("leaves resolution null for a graph never assigned one", () => {
-		swapActiveGraphCache("res-fresh-a");
-		setCachedPartition("res-fresh-a", "7:1:fused", { "a.md": 0 });
-		setCachedResolution("res-fresh-a", 2.2);
-		// A graph seen for the first time has no γ of its own — the caller keeps
-		// the current global setting rather than being moved.
-		swapActiveGraphCache("res-fresh-b", 2.2);
-		expect(getCachedResolution("res-fresh-b")).toBeNull();
+		setCachedPartition("fresh-a", "7:1:fused", { "a.md": 0 });
+		enterGraphCache("fresh-b", { signature: "fresh-a", resolution: 2.2 });
+		expect(getCachedResolution("fresh-b")).toBeNull();
+		expect(getCachedResolution("fresh-a")).toBe(2.2);
 	});
 
-	it("treats a swap to the current signature as a restore no-op", () => {
-		swapActiveGraphCache("swap-same");
-		setCachedPartition("swap-same", "7:1:fused", { "a.md": 0 });
-		expect(swapActiveGraphCache("swap-same")).toBe(true);
-		// The no-op swap must leave the entry in place, not reset the slot.
-		expect(getCachedPartition("swap-same", "7:1:fused")).toEqual({ "a.md": 0 });
-	});
-
-	it("does not archive a slot that never derived anything", () => {
-		swapActiveGraphCache("swap-empty");
-		expect(getCachedPartition("swap-empty", "7:1:fused")).toBeUndefined();
-		swapActiveGraphCache("swap-elsewhere");
-		// Coming back finds nothing archived — the empty slot wasn't kept.
-		expect(swapActiveGraphCache("swap-empty")).toBe(false);
+	it("does not keep a graph that never derived anything", () => {
+		expect(enterGraphCache("empty")).toBe(false);
+		enterGraphCache("elsewhere", { signature: "empty", resolution: 3 });
+		expect(enterGraphCache("empty")).toBe(false);
+		expect(getCachedResolution("empty")).toBeNull();
 	});
 
 	it("evicts the least recently used graph past the cap", () => {
-		// Fill well past MAX_CACHED_GRAPHS with distinct non-empty graphs.
-		for (let i = 0; i < 8; i++) {
-			swapActiveGraphCache(`swap-evict-${i}`);
-			setCachedPartition(`swap-evict-${i}`, "7:1:fused", { "a.md": i });
+		for (let i = 0; i < MAX_CACHED_GRAPHS + 4; i++) {
+			setCachedPartition(`evict-${i}`, "7:1:fused", { "a.md": i });
 		}
-		// The earliest graphs must have been evicted…
-		expect(swapActiveGraphCache("swap-evict-0")).toBe(false);
-		// …while the most recent previous one survives. (Returning to 0 above
-		// re-keyed the slot, so the latest graph was archived, not lost.)
-		expect(swapActiveGraphCache("swap-evict-7")).toBe(true);
-		expect(getCachedPartition("swap-evict-7", "7:1:fused")).toEqual({ "a.md": 7 });
+		expect(getCachedPartition("evict-0", "7:1:fused")).toBeUndefined();
+		expect(getCachedPartition("evict-3", "7:1:fused")).toBeUndefined();
+		expect(getCachedPartition("evict-4", "7:1:fused")).toEqual({ "a.md": 4 });
+		expect(getCachedPartition(`evict-${MAX_CACHED_GRAPHS + 3}`, "7:1:fused")).toEqual({
+			"a.md": MAX_CACHED_GRAPHS + 3,
+		});
+	});
+
+	it("keeps a graph that is used again from being evicted", () => {
+		setCachedPartition("keep", "7:1:fused", { "a.md": 0 });
+		for (let i = 0; i < MAX_CACHED_GRAPHS + 4; i++) {
+			setCachedPartition(`churn-${i}`, "7:1:fused", { "a.md": i });
+			// A live tab keeps touching its graph.
+			enterGraphCache("keep");
+		}
+		expect(getCachedPartition("keep", "7:1:fused")).toEqual({ "a.md": 0 });
 	});
 });
 
-describe("signature-addressed partitions", () => {
-	it("files an async result under its own graph when another leaf re-keyed the slot", () => {
-		// The race: a Leiden run starts on graph A, another leaf swaps the shared
-		// active slot to graph B, and the completed partition lands in B's map —
-		// where it would later be served as B's partition.
-		swapActiveGraphCache("addr-a");
-		setCachedPartition("addr-a", "seed", { "a.md": 0 });
-		swapActiveGraphCache("addr-b");
-		setCachedPartition("addr-b", "seed", { "b.md": 0 });
+describe("two graph tabs", () => {
+	beforeEach(() => resetTopicCachesForTests());
 
-		// Result of a run that started while A was active.
-		setCachedPartition("addr-a", "7:1:fused", { "a.md": 1 });
+	/** Resolve after `ms`, so async "work" finishes interleaved. */
+	const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-		// B (the active slot) must be untouched…
-		expect(getActiveGraphSignature()).toBe("addr-b");
-		expect(getCachedPartition("addr-b", "7:1:fused")).toBeUndefined();
-		// …and A must have it when we return.
-		expect(getCachedPartition("addr-a", "7:1:fused")).toEqual({ "a.md": 1 });
-		expect(swapActiveGraphCache("addr-a")).toBe(true);
-		expect(getCachedPartition("addr-a", "7:1:fused")).toEqual({ "a.md": 1 });
+	it("never cross-contaminates when async writes from two tabs interleave", async () => {
+		// Tab A ("exclude archives") and tab B ("only thoughts") start Leiden runs,
+		// probe ladders and γ writes at the same time, finishing in mixed order.
+		const tabA = async () => {
+			enterGraphCache("sig-A");
+			await sleep(5);
+			setCachedPartition("sig-A", "7:1:fused", { "a.md": 0 });
+			await sleep(10);
+			setCachedGranularityLadder("sig-A", [0.5, 1]);
+			setCachedResolution("sig-A", 1);
+		};
+		const tabB = async () => {
+			enterGraphCache("sig-B");
+			await sleep(1);
+			setCachedPartition("sig-B", "7:1:fused", { "t.md": 3 });
+			setCachedResolution("sig-B", 4.2);
+			await sleep(12);
+			setCachedGranularityLadder("sig-B", [2, 4.2]);
+		};
+		await Promise.all([tabA(), tabB()]);
+
+		expect(getCachedPartition("sig-A", "7:1:fused")).toEqual({ "a.md": 0 });
+		expect(getCachedPartition("sig-B", "7:1:fused")).toEqual({ "t.md": 3 });
+		expect(getCachedGranularityLadder("sig-A")).toEqual([0.5, 1]);
+		expect(getCachedGranularityLadder("sig-B")).toEqual([2, 4.2]);
+		expect(getCachedResolution("sig-A")).toBe(1);
+		expect(getCachedResolution("sig-B")).toBe(4.2);
 	});
 
-	it("records a γ against its own graph, not whichever slot is active", () => {
-		// A settings write can land while another leaf owns the slot; storing the
-		// γ there would re-segment that graph at the wrong granularity on restore
-		// — and since topic ids are positions in a fresh partition, that also
-		// clears its folds, focus and selection.
-		swapActiveGraphCache("gamma-a");
-		setCachedResolution("gamma-a", 1.0);
-		swapActiveGraphCache("gamma-b");
-		setCachedResolution("gamma-b", 2.2);
+	it("records a tab's outgoing γ against that tab's graph, not the other tab's", () => {
+		// The shared-slot race the old API had: the outgoing γ went to whichever
+		// graph held the one active slot. Tab B entered last, so when tab A moved
+		// on to a third graph, B's graph was archived with A's γ (1), and B
+		// re-segmented at the wrong granularity the next time it came back.
+		setCachedPartition("race-A", "7:1:fused", { "a.md": 0 });
+		setCachedResolution("race-A", 1);
+		enterGraphCache("race-A");
+		setCachedPartition("race-B", "7:4.2:fused", { "b.md": 0 });
+		setCachedResolution("race-B", 4.2);
+		enterGraphCache("race-B");
 
-		setCachedResolution("gamma-a", 4.2);
+		// Tab A changes its scope: it leaves race-A at γ 1.
+		enterGraphCache("race-C", { signature: "race-A", resolution: 1 });
 
-		expect(getCachedResolution("gamma-b")).toBe(2.2);
-		expect(getCachedResolution("gamma-a")).toBe(4.2);
+		expect(getCachedResolution("race-B")).toBe(4.2);
+		expect(getCachedResolution("race-A")).toBe(1);
 	});
 
-	it("writes straight through when the graph is still active", () => {
-		swapActiveGraphCache("addr-active");
-		setCachedPartition("addr-active", "7:1:fused", { "x.md": 2 });
-		expect(getCachedPartition("addr-active", "7:1:fused")).toEqual({ "x.md": 2 });
-		expect(getCachedPartition("addr-active", "7:1:fused")).toEqual({ "x.md": 2 });
+	it("shares derivations between tabs that show the same graph", () => {
+		setCachedPartition("same", "7:1:fused", { "a.md": 0 });
+		// A second tab opening the same graph finds the partition at once.
+		expect(enterGraphCache("same")).toBe(true);
+		expect(getCachedPartition("same", "7:1:fused")).toEqual({ "a.md": 0 });
+	});
+});
+
+describe("signature-addressed writes", () => {
+	beforeEach(() => resetTopicCachesForTests());
+
+	it("files a result for a graph nobody is on, ready when it returns", () => {
+		setCachedPartition("unknown", "7:1:fused", { "u.md": 3 });
+		expect(enterGraphCache("unknown")).toBe(true);
+		expect(getCachedPartition("unknown", "7:1:fused")).toEqual({ "u.md": 3 });
 	});
 
-	it("files a derived ladder under its own graph, not whichever slot is active", () => {
-		// Probing sweeps several γ values, awaiting a Leiden run at each, so
-		// another leaf can take the active slot before the ladder is stored —
-		// which would give that graph's slider levels from a different topology.
-		swapActiveGraphCache("ladder-a");
-		setCachedPartition("ladder-a", "seed", { "a.md": 0 });
-		swapActiveGraphCache("ladder-b");
-		setCachedPartition("ladder-b", "seed", { "b.md": 0 });
-		setCachedGranularityLadder("ladder-b", [1, 2]);
-
-		setCachedGranularityLadder("ladder-a", [0.5, 1.0, 2.0]);
-
-		// The active graph keeps its own ladder…
-		expect(getCachedGranularityLadder("ladder-b")).toEqual([1, 2]);
-		// …and A's is waiting when we return to it.
-		expect(swapActiveGraphCache("ladder-a")).toBe(true);
-		expect(getCachedGranularityLadder("ladder-a")).toEqual([0.5, 1.0, 2.0]);
-	});
-
-	it("preserves a result for a graph that is neither active nor archived", () => {
-		swapActiveGraphCache("addr-elsewhere");
-		setCachedPartition("addr-elsewhere", "seed", { "e.md": 0 });
-		setCachedPartition("addr-unknown", "7:1:fused", { "u.md": 3 });
-		// Returning to that graph finds its computation waiting.
-		expect(getCachedPartition("addr-unknown", "7:1:fused")).toEqual({ "u.md": 3 });
+	it("clears one graph's partitions without touching another's", () => {
+		setCachedPartition("clear-a", "7:1:fused", { "a.md": 0 });
+		setCachedPartition("clear-b", "7:1:fused", { "b.md": 0 });
+		setCachedGranularityLadder("clear-a", [1]);
+		clearCachedPartitions("clear-a");
+		expect(getCachedPartition("clear-a", "7:1:fused")).toBeUndefined();
+		expect(getCachedGranularityLadder("clear-a")).toEqual([1]);
+		expect(getCachedPartition("clear-b", "7:1:fused")).toEqual({ "b.md": 0 });
 	});
 });
 
@@ -318,15 +313,32 @@ describe("semantic edge set cache", () => {
 });
 
 describe("snapshotTopicCaches", () => {
-	it("includes the active graph and archived graphs", () => {
-		swapActiveGraphCache("snap-a");
+	beforeEach(() => resetTopicCachesForTests());
+
+	it("includes every graph that derived something, newest as the active signature", () => {
 		setCachedPartition("snap-a", "7:1:fused", { "a.md": 0 });
-		swapActiveGraphCache("snap-b");
 		setCachedPartition("snap-b", "7:1:fused", { "b.md": 1 });
+		setCachedResolution("snap-only-gamma", 2);
 
 		const snapshot = snapshotTopicCaches();
 		expect(snapshot.activeSignature).toBe("snap-b");
 		expect(snapshot.graphs.get("snap-a")?.leiden.get("7:1:fused")).toEqual({ "a.md": 0 });
 		expect(snapshot.graphs.get("snap-b")?.leiden.get("7:1:fused")).toEqual({ "b.md": 1 });
+		expect(snapshot.graphs.has("snap-only-gamma")).toBe(false);
+	});
+
+	it("keeps the persisted payload small for a typical set of tabs", () => {
+		// 16 graphs of 300 notes with 4 rungs each, as several tabs with immerse
+		// round-trips would leave behind.
+		for (let g = 0; g < MAX_CACHED_GRAPHS; g++) {
+			for (let rung = 0; rung < 4; rung++) {
+				const partition: Record<string, number> = {};
+				for (let n = 0; n < 300; n++) partition[`folder ${g % 3}/note ${n}.md`] = (n + rung) % 12;
+				setCachedPartition(`size-${g}`, `7:${rung}:fused`, partition);
+			}
+		}
+		const bytes = JSON.stringify(encodeTopicCaches(snapshotTopicCaches())).length;
+		// Paths are stored once per graph, so this stays well under a megabyte.
+		expect(bytes).toBeLessThan(1_000_000);
 	});
 });

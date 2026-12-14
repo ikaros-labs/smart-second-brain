@@ -64,3 +64,13 @@ export function selectableScopeFolders(
 	const taken = new Set(picked);
 	return options.filter((option) => !taken.has(option.path));
 }
+
+/**
+ * Names for a short scope label: the first `max` items, and how many more
+ * there are. Folders show their last segment (`2023`, not `4. Archives/2023`)
+ * because the label is a glance, and the full list sits in its tooltip.
+ */
+export function shortScopeItems(items: string[], max = 2): { names: string[]; more: number } {
+	const names = items.slice(0, max).map((item) => (item.startsWith("#") ? item : (item.split("/").pop() ?? item)));
+	return { names, more: Math.max(0, items.length - max) };
+}

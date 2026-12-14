@@ -7,7 +7,11 @@
 		"show_welcome": "ようこそ画面を表示",
 		"show_release_notes": "リリースノートを表示",
 		"next_pending_change": "次の保留中の変更",
-		"previous_pending_change": "前の保留中の変更"
+		"previous_pending_change": "前の保留中の変更",
+		"open_new_smart_graph": "新しいスマートグラフを開く",
+		"save_smart_graph": "スマートグラフを保存",
+		"save_smart_graph_as": "スマートグラフに名前を付けて保存…",
+		"open_saved_smart_graph": "保存したスマートグラフを開く"
 	},
 	"chat_file_menu": {
 		"rename": "チャットの名前を変更",

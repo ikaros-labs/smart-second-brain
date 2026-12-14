@@ -7,7 +7,11 @@
 		"show_welcome": "Prikaži pozdravni zaslon",
 		"show_release_notes": "Prikaži opombe ob izdaji",
 		"next_pending_change": "Naslednja čakajoča sprememba",
-		"previous_pending_change": "Prejšnja čakajoča sprememba"
+		"previous_pending_change": "Prejšnja čakajoča sprememba",
+		"open_new_smart_graph": "Odpri nov pametni graf",
+		"save_smart_graph": "Shrani pametni graf",
+		"save_smart_graph_as": "Shrani pametni graf kot …",
+		"open_saved_smart_graph": "Odpri shranjen pametni graf"
 	},
 	"chat_file_menu": {
 		"rename": "Preimenuj klepet",

@@ -82,6 +82,10 @@ interface Props {
 	 * exit button) and the row wraps on narrow phones.
 	 */
 	onToolbarWidth?: (width: number) => void;
+	/** Open the saved-graph menu (save, save as, open saved graph, new graph). */
+	onGraphMenu?: (event: MouseEvent) => void;
+	/** The tab shows a saved graph whose settings changed since it was saved. */
+	hasUnsavedChanges?: boolean;
 	/** The vault's folders, offered by the Scope pickers. */
 	availableFolders?: ScopeFolderOption[];
 	/** The vault's tags, offered by the Scope pickers. */
@@ -122,6 +126,8 @@ let {
 	isImmersed = false,
 	onExitImmerse,
 	onToolbarWidth,
+	onGraphMenu,
+	hasUnsavedChanges = false,
 	availableFolders = [],
 	availableTags = [],
 	onScopeChange,
@@ -423,6 +429,15 @@ $effect(() => {
     disabled={isLeidenRunning || !showTopics}
     styles={isTopicsCollapsed ? "is-active" : ""}
   />
+  {#if onGraphMenu}
+    <!-- Saving and switching graphs, the tab's "More options" menu in reach.
+         The dot repeats the corner chip's "unsaved changes" mark, so the
+         button that saves says it has something to save. -->
+    <div class="toolbar-icon-wrapper">
+      <Button iconId="bookmark" tooltip={t("graph.saved.menu_tooltip")} onClick={(e) => onGraphMenu(e)} />
+      {#if hasUnsavedChanges}<span class="s2b-unsaved-dot toolbar-dot" aria-hidden="true"></span>{/if}
+    </div>
+  {/if}
   <div class="toolbar-icon-wrapper">
     <Button
       iconId="sliders-horizontal"
@@ -961,6 +976,13 @@ $effect(() => {
   .toolbar-icon-wrapper {
     position: relative;
     display: flex;
+  }
+
+  .toolbar-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    pointer-events: none;
   }
 
   .s2b-graph-controls {

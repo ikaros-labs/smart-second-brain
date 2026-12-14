@@ -217,5 +217,29 @@
 		"unsorted": "Unsorted",
 		"unsorted_with_count": "Unsorted · {count}",
 		"topic": "Topic {id}"
+	},
+	"canvas_scope": {
+		"only": "Only {items}",
+		"without": "Without {items}",
+		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "Saved graphs",
+		"save": "Save",
+		"save_as": "Save graph as…",
+		"save_named": "Save “{name}”",
+		"open": "Open saved graph…",
+		"save_as_title": "Save graph as",
+		"copy_name": "{name} copy",
+		"name_taken": "A saved graph named “{name}” already exists.",
+		"saved_notice": "Saved graph “{name}”.",
+		"rename": "Rename",
+		"rename_title": "Rename saved graph",
+		"delete": "Delete",
+		"delete_title": "Delete saved graph",
+		"delete_message": "Delete “{name}”? Tabs showing it stay open as unsaved graphs.",
+		"open_placeholder": "Type to find a saved graph…",
+		"none": "No saved graphs yet. Use “Save graph as…” in a graph tab.",
+		"unsaved": "Unsaved changes"
 	}
 }

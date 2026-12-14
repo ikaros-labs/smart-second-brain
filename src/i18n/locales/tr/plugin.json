@@ -7,7 +7,11 @@
 		"show_welcome": "Hoş geldiniz ekranını göster",
 		"show_release_notes": "Sürüm notlarını göster",
 		"next_pending_change": "Sonraki bekleyen değişiklik",
-		"previous_pending_change": "Önceki bekleyen değişiklik"
+		"previous_pending_change": "Önceki bekleyen değişiklik",
+		"open_new_smart_graph": "Yeni akıllı grafik aç",
+		"save_smart_graph": "Akıllı grafiği kaydet",
+		"save_smart_graph_as": "Akıllı grafiği farklı kaydet…",
+		"open_saved_smart_graph": "Kayıtlı akıllı grafiği aç"
 	},
 	"chat_file_menu": {
 		"rename": "Sohbeti yeniden adlandır",

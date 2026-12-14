@@ -202,5 +202,29 @@
 		"unsorted": "未分类",
 		"unsorted_with_count": "未分类 · {count}",
 		"topic": "主题 {id}"
+	},
+	"canvas_scope": {
+		"only": "仅 {items}",
+		"without": "不含 {items}",
+		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "已保存的图谱",
+		"save": "保存",
+		"save_as": "将图谱另存为…",
+		"save_named": "保存“{name}”",
+		"open": "打开已保存的图谱…",
+		"save_as_title": "将图谱另存为",
+		"copy_name": "{name} 副本",
+		"name_taken": "已存在名为“{name}”的图谱。",
+		"saved_notice": "已保存图谱“{name}”。",
+		"rename": "重命名",
+		"rename_title": "重命名已保存的图谱",
+		"delete": "删除",
+		"delete_title": "删除已保存的图谱",
+		"delete_message": "删除“{name}”?显示它的标签页会作为未保存的图谱保持打开。",
+		"open_placeholder": "输入以查找已保存的图谱…",
+		"none": "还没有已保存的图谱。在图谱标签页中使用“将图谱另存为…”。",
+		"unsaved": "未保存的更改"
 	}
 }

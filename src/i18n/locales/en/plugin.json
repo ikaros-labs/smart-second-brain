@@ -7,7 +7,11 @@
 		"show_welcome": "Show welcome",
 		"show_release_notes": "Show release notes",
 		"next_pending_change": "Next pending change",
-		"previous_pending_change": "Previous pending change"
+		"previous_pending_change": "Previous pending change",
+		"open_new_smart_graph": "Open new smart graph",
+		"save_smart_graph": "Save smart graph",
+		"save_smart_graph_as": "Save smart graph as…",
+		"open_saved_smart_graph": "Open saved smart graph"
 	},
 	"chat_file_menu": {
 		"rename": "Rename chat",

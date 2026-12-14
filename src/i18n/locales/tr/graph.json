@@ -217,5 +217,29 @@
 		"unsorted": "Sıralanmamış",
 		"unsorted_with_count": "Sıralanmamış · {count}",
 		"topic": "Konu {id}"
+	},
+	"canvas_scope": {
+		"only": "Yalnızca {items}",
+		"without": "{items} hariç",
+		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "Kayıtlı grafikler",
+		"save": "Kaydet",
+		"save_as": "Grafiği farklı kaydet…",
+		"save_named": "“{name}” kaydet",
+		"open": "Kayıtlı grafiği aç…",
+		"save_as_title": "Grafiği farklı kaydet",
+		"copy_name": "{name} kopyası",
+		"name_taken": "“{name}” adlı kayıtlı bir grafik zaten var.",
+		"saved_notice": "“{name}” grafiği kaydedildi.",
+		"rename": "Yeniden adlandır",
+		"rename_title": "Kayıtlı grafiği yeniden adlandır",
+		"delete": "Sil",
+		"delete_title": "Kayıtlı grafiği sil",
+		"delete_message": "“{name}” silinsin mi? Onu gösteren sekmeler kaydedilmemiş grafikler olarak açık kalır.",
+		"open_placeholder": "Kayıtlı bir grafik bulmak için yazın…",
+		"none": "Henüz kayıtlı grafik yok. Bir grafik sekmesinde “Grafiği farklı kaydet…” kullanın.",
+		"unsaved": "Kaydedilmemiş değişiklikler"
 	}
 }

@@ -232,5 +232,29 @@
 		"unsorted": "Sem tópico",
 		"unsorted_with_count": "Sem tópico · {count}",
 		"topic": "Tópico {id}"
+	},
+	"canvas_scope": {
+		"only": "Somente {items}",
+		"without": "Sem {items}",
+		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "Grafos salvos",
+		"save": "Salvar",
+		"save_as": "Salvar grafo como…",
+		"save_named": "Salvar “{name}”",
+		"open": "Abrir grafo salvo…",
+		"save_as_title": "Salvar grafo como",
+		"copy_name": "Cópia de {name}",
+		"name_taken": "Já existe um grafo salvo chamado “{name}”.",
+		"saved_notice": "Grafo “{name}” salvo.",
+		"rename": "Renomear",
+		"rename_title": "Renomear grafo salvo",
+		"delete": "Excluir",
+		"delete_title": "Excluir grafo salvo",
+		"delete_message": "Excluir “{name}”? As abas que o mostram continuam abertas como grafos não salvos.",
+		"open_placeholder": "Digite para encontrar um grafo salvo…",
+		"none": "Ainda não há grafos salvos. Use “Salvar grafo como…” em uma aba de grafo.",
+		"unsaved": "Alterações não salvas"
 	}
 }

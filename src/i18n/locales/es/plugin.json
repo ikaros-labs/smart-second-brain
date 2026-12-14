@@ -7,7 +7,11 @@
 		"show_welcome": "Mostrar bienvenida",
 		"show_release_notes": "Mostrar notas de la versión",
 		"next_pending_change": "Siguiente cambio pendiente",
-		"previous_pending_change": "Cambio pendiente anterior"
+		"previous_pending_change": "Cambio pendiente anterior",
+		"open_new_smart_graph": "Abrir un nuevo grafo inteligente",
+		"save_smart_graph": "Guardar grafo inteligente",
+		"save_smart_graph_as": "Guardar grafo inteligente como…",
+		"open_saved_smart_graph": "Abrir grafo inteligente guardado"
 	},
 	"chat_file_menu": {
 		"rename": "Renombrar chat",

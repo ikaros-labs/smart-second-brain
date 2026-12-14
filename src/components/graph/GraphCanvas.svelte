@@ -3,6 +3,7 @@ import { onMount, untrack } from "svelte";
 import { Menu } from "obsidian";
 import { forceSimulation, type SimulationNodeDatum, type SimulationLinkDatum } from "d3-force";
 import type { GraphData, GraphNode, EdgeType } from "../../types/graph";
+import type { GraphLayoutSnapshot } from "../../views/smart-graph/savedGraphs";
 import { deriveClusterRepresentativesFromGraph } from "../../views/smart-graph/graphDataBuilder";
 import {
 	computeCoreNodeBounds,
@@ -77,6 +78,12 @@ interface Props {
 	onOpenPaths?: (paths: string[]) => void;
 	/** Step topic granularity (Leiden γ) by one level. Arrow keys. */
 	onGranularityStep?: (delta: number) => void;
+	/**
+	 * Asked once per full graph setup for a saved layout to restore (a saved
+	 * graph being opened). Returning one places every known node where it was
+	 * and puts the camera back, without a fresh layout run or an automatic fit.
+	 */
+	takeSavedLayout?: () => GraphLayoutSnapshot | null;
 }
 
 let {
@@ -115,6 +122,7 @@ let {
 	onSendToChat,
 	onOpenPaths,
 	onGranularityStep,
+	takeSavedLayout,
 }: Props = $props();
 
 let containerEl: HTMLButtonElement;
@@ -761,6 +769,31 @@ let simNodesVersion = 0;
 // positions here so they are restored instantly when they re-appear, avoiding
 // a full force-simulation re-settle on immersion exit.
 const persistentPositionCache = new Map<string, { x: number; y: number }>();
+
+/**
+ * A restored saved graph's camera. While set, automatic framing (the initial
+ * fit, re-fits after topics settle or regroup) leaves the view where the user
+ * saved it; any explicit camera action or pointer/wheel input releases it.
+ */
+let heldCamera: { x: number; y: number; scale: number } | null = null;
+
+function applyHeldCamera() {
+	if (heldCamera && pixi) pixi.moveCenter(heldCamera.x, heldCamera.y, heldCamera.scale);
+}
+
+/** The current layout: every node's position and the camera, for saving. */
+export function getLayoutSnapshot(): GraphLayoutSnapshot {
+	const positions = new Map<string, { x: number; y: number }>();
+	for (const n of simNodes) {
+		if (n.x != null && n.y != null) positions.set(n.id, { x: n.x, y: n.y });
+	}
+	let camera: GraphLayoutSnapshot["camera"] = null;
+	if (pixi) {
+		const center = pixi.screenToWorld(pixi.width / 2, pixi.height / 2);
+		camera = { x: center.x, y: center.y, scale: pixi.scale };
+	}
+	return { positions, camera };
+}
 
 // Set by markIncrementalUpdate() and consumed by the next setupGraph: the
 // incoming data is a live vault-change patch, so the layout settles gently in
@@ -1693,6 +1726,7 @@ function handleMouseDown(e: PointerEvent) {
 	// Any pointer-down is user intent — abort auto-fit and stop periodic refits
 	pixi.abortAnimation();
 	needsInitialFit = false;
+	heldCamera = null;
 	const canvas = pixi.canvas;
 	const rect = canvas.getBoundingClientRect();
 	const x = e.clientX - rect.left;
@@ -1978,6 +2012,7 @@ function handleWheel() {
 	// User is zooming — abort any running camera animation immediately
 	pixi?.abortAnimation();
 	needsInitialFit = false;
+	heldCamera = null;
 	pendingUserViewportZoom = true;
 }
 
@@ -2454,7 +2489,7 @@ function setupForceSimulation(
 
 			// During initial settling, continuously refit the camera so it
 			// tracks the expanding layout smoothly instead of staying zoomed-in.
-			if (needsInitialFit && pixi) {
+			if (needsInitialFit && pixi && !heldCamera) {
 				forceTickCount++;
 				// Refit every 3 ticks (~50ms) with a short animation that
 				// overlaps the next refit, producing fluid camera motion.
@@ -2655,8 +2690,25 @@ function setupGraph(data: GraphData) {
 		simulation = null;
 	}
 
+	const saved = takeSavedLayout?.() ?? null;
+	if (saved) {
+		// The saved positions win over whatever is on screen: drop the current
+		// frame so buildInternalData takes every node from the cache.
+		simNodes = [];
+		for (const [id, position] of saved.positions) persistentPositionCache.set(id, position);
+		heldCamera = saved.camera;
+		applyHeldCamera();
+	}
+
 	const { oldPositions, allPositionsKnown, isFreshLayout } = buildInternalData(data);
 	setupForceSimulation(oldPositions, allPositionsKnown, isFreshLayout, isIncrementalUpdate);
+	if (saved) {
+		// A gentle settle around the saved positions; new notes find their place
+		// without the rest of the graph re-laying out.
+		// (TS narrowed `simulation` to null above; setupForceSimulation reassigned it.)
+		(simulation as { alpha(value: number): unknown } | null)?.alpha(allPositionsKnown ? 0.05 : 0.15);
+		if (saved.camera) needsInitialFit = false;
+	}
 }
 
 // React to graphData changes — setupGraph is called via untrack so that writes
@@ -2840,7 +2892,10 @@ onMount(() => {
 			// If graphData arrived before pixi was ready (happens when GraphCanvas
 			// mounts while a build completes, e.g. on first open), do the initial
 			// snap/fit that setupForceSimulation missed.
-			if (simNodes.length > 0) {
+			if (heldCamera) {
+				applyHeldCamera();
+				requestRender("world");
+			} else if (simNodes.length > 0) {
 				// Force mode: simulation is already running.
 				// If it has already settled (alpha low), snap the camera immediately
 				// since the tick loop won't fire again to do the initial fit.
@@ -2972,7 +3027,7 @@ function animateCameraToNodes(
 	// because magnifying a few chosen notes is the point of the gesture.
 	maxScale = GRAPH_FIT_MAX_SCALE,
 ) {
-	if (!pixi) return;
+	if (!pixi || heldCamera) return;
 	// Always frame the full bounds: an explicit fit means "show me everything",
 	// and framing only a trimmed core left excluded nodes stranded outside the
 	// viewport — which reads as a broken fit, not a smart one. Keeping strays
@@ -2999,6 +3054,7 @@ function animateCameraToNodes(
  * reads as a stutter.
  */
 export function followLayout() {
+	heldCamera = null;
 	if (simNodes.length === 0 || !simulation) return;
 	needsInitialFit = true;
 	forceTickCount = 0;
@@ -3032,6 +3088,7 @@ export function followLayout() {
  * Fit the graph to the viewport with smooth animation.
  */
 export function fitToView() {
+	heldCamera = null;
 	if (simNodes.length === 0) return;
 	animateCameraToNodes(undefined, GRAPH_FIT_PADDING, 600);
 }
@@ -3054,6 +3111,7 @@ function zoomByFactor(factor: number) {
  * Smoothly pan and zoom to frame the currently selected nodes.
  */
 export function panToSelection() {
+	heldCamera = null;
 	if (selectedNodes.size === 0) return;
 	animateCameraToNodes((n) => selectedNodes.has(n.id), 60, 400, 4);
 }
@@ -3062,6 +3120,7 @@ export function panToSelection() {
  * Smoothly pan and zoom to frame the nodes belonging to the given clusters.
  */
 export function panToClusters(clusters: Set<number>) {
+	heldCamera = null;
 	if (simNodes.length === 0 || clusters.size === 0) return;
 	animateCameraToNodes((n) => n.cluster != null && clusters.has(n.cluster), 60, 400, 4);
 }

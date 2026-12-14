@@ -202,5 +202,29 @@
 		"unsorted": "미분류",
 		"unsorted_with_count": "미분류 · {count}",
 		"topic": "주제 {id}"
+	},
+	"canvas_scope": {
+		"only": "{items}만",
+		"without": "{items} 제외",
+		"more": "{items} +{count}"
+	},
+	"saved": {
+		"menu_tooltip": "저장된 그래프",
+		"save": "저장",
+		"save_as": "다른 이름으로 그래프 저장…",
+		"save_named": "“{name}” 저장",
+		"open": "저장된 그래프 열기…",
+		"save_as_title": "다른 이름으로 그래프 저장",
+		"copy_name": "{name} 사본",
+		"name_taken": "“{name}”(이)라는 저장된 그래프가 이미 있습니다.",
+		"saved_notice": "그래프 “{name}”을(를) 저장했습니다.",
+		"rename": "이름 바꾸기",
+		"rename_title": "저장된 그래프 이름 바꾸기",
+		"delete": "삭제",
+		"delete_title": "저장된 그래프 삭제",
+		"delete_message": "“{name}”을(를) 삭제할까요? 이 그래프를 보여 주는 탭은 저장되지 않은 그래프로 열려 있습니다.",
+		"open_placeholder": "입력하여 저장된 그래프 찾기…",
+		"none": "아직 저장된 그래프가 없습니다. 그래프 탭에서 “다른 이름으로 그래프 저장…”을 사용하세요.",
+		"unsaved": "저장되지 않은 변경 사항"
 	}
 }
