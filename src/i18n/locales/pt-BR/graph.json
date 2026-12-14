@@ -77,15 +77,16 @@
 			"include_desc": "Só notas nestas pastas ou com estas tags. Vazio significa o cofre inteiro.",
 			"exclude": "Excluir",
 			"exclude_desc": "Deixa de fora notas nestas pastas ou com estas tags. Excluir sempre vence incluir.",
-			"add_placeholder": "Adicionar pasta ou tag…",
-			"picker_folders": "Pastas",
-			"picker_tags": "Tags",
 			"remove_aria": "Remover {item} do escopo",
 			"clear": "Limpar escopo",
 			"clear_tooltip": "Montar o grafo com o cofre inteiro de novo",
 			"summary_included": "incluídas: {count}",
 			"summary_excluded": "excluídas: {count}",
-			"stats": "Escopo: {summary}"
+			"stats": "Escopo: {summary}",
+			"add_folder": "Adicionar uma pasta",
+			"add_tag": "Adicionar uma tag",
+			"search_folders": "Digite para encontrar uma pasta…",
+			"search_tags": "Digite para encontrar uma tag…"
 		},
 		"display": {
 			"heading": "Exibição",

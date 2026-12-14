@@ -69,15 +69,16 @@
 			"include_desc": "仅包含这些文件夹中或带有这些标签的笔记。留空表示整个仓库。",
 			"exclude": "排除",
 			"exclude_desc": "排除这些文件夹中或带有这些标签的笔记。排除始终优先于包含。",
-			"add_placeholder": "添加文件夹或标签…",
-			"picker_folders": "文件夹",
-			"picker_tags": "标签",
 			"remove_aria": "从范围中移除 {item}",
 			"clear": "清除范围",
 			"clear_tooltip": "重新用整个仓库构建图谱",
 			"summary_included": "包含 {count} 项",
 			"summary_excluded": "排除 {count} 项",
-			"stats": "范围：{summary}"
+			"stats": "范围：{summary}",
+			"add_folder": "添加文件夹",
+			"add_tag": "添加标签",
+			"search_folders": "输入以查找文件夹…",
+			"search_tags": "输入以查找标签…"
 		},
 		"display": {
 			"heading": "显示",

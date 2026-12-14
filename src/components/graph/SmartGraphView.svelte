@@ -4,6 +4,7 @@ import { untrack, tick, onDestroy } from "svelte";
 import { getAllTags, Notice, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { settingsAction, showActionNotice } from "../../utils/actionNotice";
 import { getPlugin } from "../../stores/state.svelte";
+import { buildScopeFolderOptions, type ScopeFolderOption } from "../../utils/scopeOptions";
 import { getData } from "../../stores/dataStore.svelte";
 import { getIndexableVaultFiles, isAgentFilePath, isEmbeddableFile } from "../../utils/fileFiltering";
 import { Logger } from "../../utils/logging";
@@ -151,7 +152,7 @@ let leidenCommunities: Record<string, number> = $state({});
 let selectedExtensions: string[] = $state([]);
 
 // Available filters
-let availableFolders: string[] = $state([]);
+let availableFolders: ScopeFolderOption[] = $state([]);
 let availableTags: string[] = $state([]);
 let availableExtensions: string[] = $state([]);
 
@@ -436,16 +437,9 @@ function resolveThemeColors(): string[] {
 function loadFilterOptions() {
 	const vaultFiles = getIndexableVaultFiles(plugin.app.vault);
 
-	// Folders: every folder that holds an indexable file, nested ones included,
-	// so a scope can name `1. Projects/Client A` as well as `1. Projects`.
-	const folders = new Set<string>();
-	for (const file of vaultFiles) {
-		const parts = file.path.split("/");
-		for (let depth = 1; depth < parts.length; depth++) {
-			folders.add(parts.slice(0, depth).join("/"));
-		}
-	}
-	availableFolders = [...folders].sort();
+	// Folders: only those holding a note the graph would show, with recursive
+	// counts — attachment-only folders (screenshot dumps) are left out.
+	availableFolders = buildScopeFolderOptions(vaultFiles, settings.markdownOnly);
 
 	// Tags: Get all unique tags from the vault (only md files have metadata)
 	const tags = new Set<string>();

@@ -5,6 +5,7 @@ import RangeSlider from "../ui/RangeSlider.svelte";
 import Toggle from "../ui/Toggle.svelte";
 import SettingContainer from "../settings/SettingContainer.svelte";
 import GraphScopeList from "./GraphScopeList.svelte";
+import type { ScopeFolderOption } from "../../utils/scopeOptions";
 import { t } from "../../i18n";
 import { isMobileUI } from "../../utils/platform";
 import {
@@ -82,7 +83,7 @@ interface Props {
 	 */
 	onToolbarWidth?: (width: number) => void;
 	/** The vault's folders, offered by the Scope pickers. */
-	availableFolders?: string[];
+	availableFolders?: ScopeFolderOption[];
 	/** The vault's tags, offered by the Scope pickers. */
 	availableTags?: string[];
 	/** Replace the graph's folder/tag scope (persisted, triggers a rebuild). */

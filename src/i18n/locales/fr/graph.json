@@ -77,15 +77,16 @@
 			"include_desc": "Seulement les notes de ces dossiers ou avec ces tags. Vide signifie tout le coffre.",
 			"exclude": "Exclure",
 			"exclude_desc": "Écarter les notes de ces dossiers ou avec ces tags. L’exclusion l’emporte toujours sur l’inclusion.",
-			"add_placeholder": "Ajouter un dossier ou un tag…",
-			"picker_folders": "Dossiers",
-			"picker_tags": "Tags",
 			"remove_aria": "Retirer {item} de la portée",
 			"clear": "Effacer la portée",
 			"clear_tooltip": "Reconstruire le graphe à partir de tout le coffre",
 			"summary_included": "inclus : {count}",
 			"summary_excluded": "exclus : {count}",
-			"stats": "Portée : {summary}"
+			"stats": "Portée : {summary}",
+			"add_folder": "Ajouter un dossier",
+			"add_tag": "Ajouter un tag",
+			"search_folders": "Tapez pour trouver un dossier…",
+			"search_tags": "Tapez pour trouver un tag…"
 		},
 		"display": {
 			"heading": "Affichage",

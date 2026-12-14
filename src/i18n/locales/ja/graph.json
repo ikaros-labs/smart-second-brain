@@ -69,15 +69,16 @@
 			"include_desc": "これらのフォルダ内、またはこれらのタグを持つノートだけ。空なら保管庫全体です。",
 			"exclude": "除外",
 			"exclude_desc": "これらのフォルダ内、またはこれらのタグを持つノートを除きます。除外は常に「含める」より優先されます。",
-			"add_placeholder": "フォルダまたはタグを追加…",
-			"picker_folders": "フォルダ",
-			"picker_tags": "タグ",
 			"remove_aria": "{item} を範囲から削除",
 			"clear": "範囲をクリア",
 			"clear_tooltip": "保管庫全体からグラフを作り直す",
 			"summary_included": "{count} 件を含む",
 			"summary_excluded": "{count} 件を除外",
-			"stats": "範囲: {summary}"
+			"stats": "範囲: {summary}",
+			"add_folder": "フォルダを追加",
+			"add_tag": "タグを追加",
+			"search_folders": "入力してフォルダを検索…",
+			"search_tags": "入力してタグを検索…"
 		},
 		"display": {
 			"heading": "表示",

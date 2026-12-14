@@ -81,15 +81,16 @@
 			"include_desc": "Samo zapiski v teh mapah ali s temi oznakami. Prazno pomeni ves sef.",
 			"exclude": "Izključi",
 			"exclude_desc": "Izpusti zapiske v teh mapah ali s temi oznakami. Izključitev ima vedno prednost pred vključitvijo.",
-			"add_placeholder": "Dodaj mapo ali oznako…",
-			"picker_folders": "Mape",
-			"picker_tags": "Oznake",
 			"remove_aria": "Odstrani {item} iz obsega",
 			"clear": "Počisti obseg",
 			"clear_tooltip": "Graf znova zgradi iz celotnega sefa",
 			"summary_included": "vključeno: {count}",
 			"summary_excluded": "izključeno: {count}",
-			"stats": "Obseg: {summary}"
+			"stats": "Obseg: {summary}",
+			"add_folder": "Dodaj mapo",
+			"add_tag": "Dodaj oznako",
+			"search_folders": "Vnesite za iskanje mape…",
+			"search_tags": "Vnesite za iskanje oznake…"
 		},
 		"display": {
 			"heading": "Prikaz",

@@ -1822,3 +1822,8 @@ body.is-mobile .s2b-tool-output-content pre .clickable-icon {
 		animation: none;
 	}
 }
+
+/* Note count after a folder in the graph's Scope picker (ScopeSuggestModal). */
+.s2b-scope-suggest-count {
+	color: var(--text-muted);
+}

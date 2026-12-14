@@ -1,14 +1,19 @@
 <script lang="ts">
 /**
- * One side of the graph's scope (include or exclude): a picker of the vault's
- * folders and tags plus the chosen ones as removable chips.
+ * One side of the graph's scope (include or exclude): buttons that open a
+ * type-to-search picker over the vault's folders or tags, plus the chosen ones
+ * as removable chips.
  *
- * A native `<select>` rather than a typed suggester: picking from what exists
- * is all the scope needs, it works the same on touch devices, and folder names
- * with spaces or dots (`4. Archives`) are just option labels.
+ * The picker is Obsidian's own fuzzy suggest modal (like core's "Move file
+ * to…"), not a list in the panel: a real vault has thousands of folders, and
+ * typing "arch" should find `4. Archives` at once.
  */
+import Button from "../ui/Button.svelte";
 import Icon from "../ui/Icon.svelte";
 import SettingContainer from "../settings/SettingContainer.svelte";
+import { ScopeSuggestModal } from "../modal/ScopeSuggestModal";
+import { getPlugin } from "../../stores/state.svelte";
+import { selectableScopeFolders, type ScopeFolderOption } from "../../utils/scopeOptions";
 import { t } from "../../i18n";
 
 interface Props {
@@ -16,71 +21,34 @@ interface Props {
 	desc: string;
 	folders: string[];
 	tags: string[];
-	availableFolders: string[];
+	availableFolders: ScopeFolderOption[];
 	availableTags: string[];
 	onchange: (folders: string[], tags: string[]) => void;
 }
 
 let { name, desc, folders, tags, availableFolders, availableTags, onchange }: Props = $props();
 
-const FOLDER_PREFIX = "folder:";
-const TAG_PREFIX = "tag:";
-
-/** Bound to the select; reset to "" after each pick so it always reads as "Add…". */
-let picked = $state("");
-
-let options = $derived([
-	{
-		label: t("graph.controls.scope.picker_folders"),
-		options: availableFolders.map((folder) => ({
-			display: folder,
-			value: `${FOLDER_PREFIX}${folder}`,
-			disabled: folders.includes(folder),
-		})),
-	},
-	{
-		label: t("graph.controls.scope.picker_tags"),
-		options: availableTags.map((tag) => ({
-			display: tag,
-			value: `${TAG_PREFIX}${tag}`,
-			disabled: tags.includes(tag),
-		})),
-	},
-]);
-
-function handlePick(value: string) {
-	if (value.startsWith(FOLDER_PREFIX)) {
-		const folder = value.slice(FOLDER_PREFIX.length);
+function pickFolder() {
+	const items = selectableScopeFolders(availableFolders, folders).map((option) => ({
+		value: option.path,
+		count: option.count,
+	}));
+	new ScopeSuggestModal(getPlugin().app, items, t("graph.controls.scope.search_folders"), (folder) => {
 		if (!folders.includes(folder)) onchange([...folders, folder], tags);
-	} else if (value.startsWith(TAG_PREFIX)) {
-		const tag = value.slice(TAG_PREFIX.length);
+	}).open();
+}
+
+function pickTag() {
+	const items = availableTags.filter((tag) => !tags.includes(tag)).map((tag) => ({ value: tag }));
+	new ScopeSuggestModal(getPlugin().app, items, t("graph.controls.scope.search_tags"), (tag) => {
 		if (!tags.includes(tag)) onchange(folders, [...tags, tag]);
-	}
-	picked = "";
+	}).open();
 }
 </script>
 
 <SettingContainer {name} {desc} compact>
-  <!-- A raw select rather than ui/Dropdown: the "Add…" placeholder has to sit
-       outside the Folders/Tags groups, which Dropdown's options-or-groups
-       shape can't express. Obsidian's own `dropdown` class keeps the look. -->
-  <select
-    class="dropdown s2b-scope-picker"
-    aria-label={name}
-    bind:value={picked}
-    onchange={() => handlePick(picked)}
-  >
-    <option value="" disabled>{t("graph.controls.scope.add_placeholder")}</option>
-    {#each options as group (group.label)}
-      {#if group.options.length > 0}
-        <optgroup label={group.label}>
-          {#each group.options as option (option.value)}
-            <option value={option.value} disabled={option.disabled}>{option.display}</option>
-          {/each}
-        </optgroup>
-      {/if}
-    {/each}
-  </select>
+  <Button iconId="folder-plus" tooltip={t("graph.controls.scope.add_folder")} onClick={pickFolder} />
+  <Button iconId="tag" tooltip={t("graph.controls.scope.add_tag")} onClick={pickTag} />
 </SettingContainer>
 {#if folders.length > 0 || tags.length > 0}
   <div class="s2b-scope-chips">
@@ -151,9 +119,5 @@ function handlePick(value: string) {
 
   .s2b-scope-chip-remove {
     padding: 2px;
-  }
-
-  select.s2b-scope-picker {
-    max-width: 160px;
   }
 </style>
