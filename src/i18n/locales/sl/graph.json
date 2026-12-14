@@ -247,5 +247,10 @@
 		"unsorted": "Nerazvrščeno",
 		"unsorted_with_count": "Nerazvrščeno · {count}",
 		"topic": "Tema {id}"
+	},
+	"canvas_scope": {
+		"only": "Samo {items}",
+		"without": "Brez {items}",
+		"more": "{items} +{count}"
 	}
 }

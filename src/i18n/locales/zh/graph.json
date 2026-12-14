@@ -202,5 +202,10 @@
 		"unsorted": "未分类",
 		"unsorted_with_count": "未分类 · {count}",
 		"topic": "主题 {id}"
+	},
+	"canvas_scope": {
+		"only": "仅 {items}",
+		"without": "不含 {items}",
+		"more": "{items} +{count}"
 	}
 }

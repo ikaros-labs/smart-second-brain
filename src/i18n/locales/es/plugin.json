@@ -7,7 +7,8 @@
 		"show_welcome": "Mostrar bienvenida",
 		"show_release_notes": "Mostrar notas de la versión",
 		"next_pending_change": "Siguiente cambio pendiente",
-		"previous_pending_change": "Cambio pendiente anterior"
+		"previous_pending_change": "Cambio pendiente anterior",
+		"open_new_smart_graph": "Abrir un nuevo grafo inteligente"
 	},
 	"chat_file_menu": {
 		"rename": "Renombrar chat",

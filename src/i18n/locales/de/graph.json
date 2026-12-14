@@ -217,5 +217,10 @@
 		"unsorted": "Unsortiert",
 		"unsorted_with_count": "Unsortiert · {count}",
 		"topic": "Thema {id}"
+	},
+	"canvas_scope": {
+		"only": "Nur {items}",
+		"without": "Ohne {items}",
+		"more": "{items} +{count}"
 	}
 }

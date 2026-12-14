@@ -27,11 +27,12 @@ to whoever opened an issue the change closed, bug report or feature request
 
 ## Unreleased
 
-Point the Smart Graph at the part of your vault you are working in.
+Point the Smart Graph at the part of your vault you are working in, in as many tabs as you like.
 
 ### New
 
 - **Graph: folder and tag scopes.** The graph panel's Scope section can now include or exclude folders and tags, picked by typing to search (folders show how many notes they hold; folders with only attachments are left out), so the graph, its topics, regions and inferred links are built from just those notes: everything except `4. Archives`, say, or only `thoughts/`. Exclude always wins over include, the scope is remembered across restarts, Immerse stays inside it, and the panel shows when a scope is active with a one-click "Clear scope".
+- **Graph: several graphs at once.** "Open new smart graph" opens another graph tab, and each tab keeps its own scope, granularity and display settings, so you can put "everything but the archives" next to "only thoughts". Tabs come back with their settings after a restart and work in splits, popout windows and saved workspaces. A small label in the canvas corner says which slice of the vault a scoped graph shows, even with the panel closed.
 
 ## 2.8.0 (2026-12-08)
 

@@ -247,5 +247,10 @@
 		"unsorted": "Без темы",
 		"unsorted_with_count": "Без темы · {count}",
 		"topic": "Тема {id}"
+	},
+	"canvas_scope": {
+		"only": "Только {items}",
+		"without": "Без {items}",
+		"more": "{items} +{count}"
 	}
 }

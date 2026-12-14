@@ -74,6 +74,8 @@ import {
 	VIEW_TYPE_RELEASE_NOTES,
 } from "./views/releaseNotes/ReleaseNotesView";
 import { SmartGraphView, VIEW_TYPE_SMART_GRAPH } from "./views/smart-graph/SmartGraphView";
+import { type GraphTabSettings, encodeGraphViewState, extractTabSettings } from "./views/smart-graph/graphTabState";
+import { EMPTY_GRAPH_SCOPE } from "./types/graph";
 import SettingsTab from "./views/settings/Settings";
 import { VectorStoreService, waitForVectorStore } from "./vectorstore";
 import { t } from "./i18n";
@@ -628,6 +630,13 @@ export default class SecondBrainPlugin extends Plugin {
 			callback: () => this.activateSmartGraphView(),
 		});
 
+		this.addCommand({
+			id: "open-new-smart-graph",
+			name: t("plugin.commands.open_new_smart_graph"),
+			icon: "git-fork",
+			callback: () => void this.openNewSmartGraph(),
+		});
+
 		// DISABLED FOR INITIAL RELEASE — see the Note Context registerView block above.
 		// this.addCommand({
 		// 	id: "open-note-context",
@@ -1153,6 +1162,21 @@ export default class SecondBrainPlugin extends Plugin {
 		}
 
 		await workspace.revealLeaf(leaf);
+	}
+
+	/**
+	 * Open another graph tab next to any already open. It starts from the
+	 * global settings (the last ones changed in any tab) but over the whole
+	 * vault: a new graph inheriting another tab's scope would look like the
+	 * same graph, and the point of a second tab is usually a different slice.
+	 */
+	async openNewSmartGraph(settings?: Partial<GraphTabSettings>): Promise<WorkspaceLeaf> {
+		const base = extractTabSettings(this.pluginData.smartGraphSettings);
+		const state = encodeGraphViewState({ ...base, scope: EMPTY_GRAPH_SCOPE, ...settings }, null);
+		const leaf = this.app.workspace.getLeaf("tab");
+		await leaf.setViewState({ type: VIEW_TYPE_SMART_GRAPH, active: true, state: { ...state } });
+		await this.app.workspace.revealLeaf(leaf);
+		return leaf;
 	}
 
 	// DISABLED FOR INITIAL RELEASE — see the Note Context registerView block in onload().

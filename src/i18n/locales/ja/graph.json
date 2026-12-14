@@ -202,5 +202,10 @@
 		"unsorted": "未分類",
 		"unsorted_with_count": "未分類 · {count}",
 		"topic": "トピック {id}"
+	},
+	"canvas_scope": {
+		"only": "{items} のみ",
+		"without": "{items} を除く",
+		"more": "{items} +{count}"
 	}
 }

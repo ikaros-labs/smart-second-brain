@@ -232,5 +232,10 @@
 		"unsorted": "Sem tópico",
 		"unsorted_with_count": "Sem tópico · {count}",
 		"topic": "Tópico {id}"
+	},
+	"canvas_scope": {
+		"only": "Somente {items}",
+		"without": "Sem {items}",
+		"more": "{items} +{count}"
 	}
 }

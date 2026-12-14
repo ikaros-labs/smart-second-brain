@@ -232,5 +232,10 @@
 		"unsorted": "Sin clasificar",
 		"unsorted_with_count": "Sin clasificar · {count}",
 		"topic": "Tema {id}"
+	},
+	"canvas_scope": {
+		"only": "Solo {items}",
+		"without": "Sin {items}",
+		"more": "{items} +{count}"
 	}
 }

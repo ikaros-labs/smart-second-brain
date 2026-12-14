@@ -217,5 +217,10 @@
 		"unsorted": "Sıralanmamış",
 		"unsorted_with_count": "Sıralanmamış · {count}",
 		"topic": "Konu {id}"
+	},
+	"canvas_scope": {
+		"only": "Yalnızca {items}",
+		"without": "{items} hariç",
+		"more": "{items} +{count}"
 	}
 }

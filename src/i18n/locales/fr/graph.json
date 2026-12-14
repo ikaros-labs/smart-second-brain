@@ -232,5 +232,10 @@
 		"unsorted": "Non classé",
 		"unsorted_with_count": "Non classé · {count}",
 		"topic": "Thème {id}"
+	},
+	"canvas_scope": {
+		"only": "Seulement {items}",
+		"without": "Sans {items}",
+		"more": "{items} +{count}"
 	}
 }

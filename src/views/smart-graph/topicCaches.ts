@@ -8,15 +8,12 @@
  * (they all describe the same vault) — so they survive closing and reopening
  * the view.
  *
- * **Multiple graphs are cached at once.** The component works against one
- * *active* slot ({@link topicCaches}), but a signature change doesn't discard
- * the outgoing graph's derivations: {@link swapActiveGraphCache} archives them
- * under their signature and restores an archived slot when its graph comes
- * back. That's what makes immerse enter/exit and filter round-trips instant —
- * before this, immersing re-keyed the single slot to the subset and exiting
- * re-ran Leiden, the ladder probes and labeling over the full vault from
- * scratch. Semantic edge sets are keyed the same way (their cache key embeds
- * the wiki-graph signature), so both sides of a round-trip keep theirs too.
+ * **Multiple graphs are cached at once**, keyed by topology signature, and
+ * every access names its graph (see {@link graphCaches}). That is what makes
+ * immerse enter/exit and filter round-trips instant, and what lets several
+ * graph tabs with different scopes run side by side without reading each
+ * other's partitions. Semantic edge sets are keyed the same way (their cache
+ * key embeds the wiki-graph signature).
  *
  * Everything is also persisted to IndexedDB (issue #404): each entry's
  * invalidation key already exists (graph topology signature, partition key,
@@ -37,83 +34,64 @@ import { toError } from "../../utils/toError";
 import { getData } from "../../stores/dataStore.svelte";
 import { Logger } from "../../utils/logging";
 
-interface TopicCaches {
-	/**
-	 * Leiden partitions keyed by `${seed}:${resolution}:${edge mode}`, valid for
-	 * the graph whose topology signature is {@link TopicCaches.graphSignature}.
-	 */
+/** One graph's cached derivations, keyed in {@link graphCaches} by its topology signature. */
+interface GraphCaches {
+	/** Leiden partitions keyed by `${seed}:${resolution}:${edge mode}`. */
 	leiden: Map<string, Record<string, number>>;
-	/**
-	 * Signature of the graph the Leiden cache and granularity ladder were
-	 * derived from. A rebuild that produces an identical graph — reopening the
-	 * view, a Refresh over an unchanged vault, a filter round-trip, a restart —
-	 * keeps them all, so topics reappear from cache instead of re-spending
-	 * seconds of worker time.
-	 */
-	graphSignature: string;
-	/** The derived granularity ladder for that same graph, restored on reopen. */
+	/** The derived granularity ladder for this graph, restored on reopen. */
 	granularityLadder: number[] | null;
 	/**
 	 * The γ this graph was last viewed at, so granularity is per-graph rather
-	 * than one global setting. Immersing and dialling the topics finer is a
-	 * statement about the subset, not about the vault — without this, exiting
-	 * immerse would leave the full graph re-segmented at the subset's γ.
-	 * Null until the user has actually chosen a granularity for this graph;
-	 * the stored global setting is the fallback.
+	 * than one setting. Immersing and dialling the topics finer is a statement
+	 * about the subset, not about the vault: without this, exiting immerse would
+	 * leave the full graph re-segmented at the subset's γ. Null until someone
+	 * has actually chosen a granularity for this graph.
 	 */
-	resolution: number | null;
-	/**
-	 * Membership-signature → generated topic label, so re-running Leiden at the
-	 * same grouping (or reopening the view) doesn't re-spend API calls. Global
-	 * across graphs: a topic that exists in both the full and an immersed graph
-	 * shares its name.
-	 */
-	topicLabels: Map<string, string>;
-}
-
-/**
- * The active graph's caches.
- *
- * **Module-private on purpose.** Every derivation here is produced by async
- * work — a Leiden run, a probe sweep, a labeling pass — that starts while one
- * graph is active and finishes an arbitrary time later, by which point another
- * graph leaf may own this slot. Four separate bugs came from code reaching in
- * and reading or writing it directly, each one a variation of "the slot I
- * assumed was mine belongs to someone else now".
- *
- * The exported API is signature-addressed instead: callers say *which graph*
- * they mean, and the accessors route to the active slot or the archive
- * accordingly. That makes the unsafe pattern unavailable rather than merely
- * discouraged, so a future derivation cannot repeat the mistake.
- */
-const topicCaches: TopicCaches = {
-	leiden: new Map(),
-	graphSignature: "",
-	granularityLadder: null,
-	resolution: null,
-	topicLabels: new Map(),
-};
-
-interface ArchivedGraphCaches {
-	leiden: Map<string, Record<string, number>>;
-	granularityLadder: number[] | null;
 	resolution: number | null;
 	lastUsed: number;
 }
 
 /**
- * Graphs other than the active one, keyed by topology signature — the full
- * vault while immersed, an immersed subset after exit, a filtered view.
- * Bounded: the oldest entry is evicted past {@link MAX_CACHED_GRAPHS}.
+ * Every cached graph, keyed by topology signature.
+ *
+ * **There is no "active" graph here.** Until several graph tabs could be open
+ * at once, the component worked against one module-level active slot that was
+ * swapped whenever its graph changed, and the archive held the others. Every
+ * async derivation (a Leiden run, a probe sweep, a labeling pass) that
+ * finished after another leaf had swapped the slot read or wrote the wrong
+ * graph; four bugs came from that, and the last one, recording the outgoing
+ * γ against whatever the slot held, gave one tab the other's granularity.
+ *
+ * Now each leaf names the graph it means on every access, and the only shared
+ * state is this map. Two tabs showing the same graph (same signature) share
+ * its derivations, which is the point of caching them; two tabs with different
+ * graphs cannot touch each other's.
  */
-const archivedGraphs = new Map<string, ArchivedGraphCaches>();
+const graphCaches = new Map<string, GraphCaches>();
 
-/** Active slot + archived graphs kept at once. */
-const MAX_CACHED_GRAPHS = 4;
+/**
+ * Membership-signature → generated topic label. Deliberately global across
+ * graphs: a topic present in both the full and an immersed graph is the same
+ * topic and shares its name.
+ */
+const topicLabels = new Map<string, string>();
+
+/** Graphs kept at once. Several tabs, each with immerse and filter round-trips. */
+export const MAX_CACHED_GRAPHS = 16;
 
 /** Cached semantic edge sets (full key → edges), bounded the same way. */
 const semanticEdgeSets = new Map<string, { edges: GraphEdge[]; lastUsed: number }>();
-const MAX_CACHED_SEMANTIC_EDGE_SETS = 4;
+export const MAX_CACHED_SEMANTIC_EDGE_SETS = 16;
+
+/**
+ * Monotonic use stamp. `Date.now()` ties within a millisecond, which made the
+ * LRU order of entries touched in one burst arbitrary.
+ */
+let useClock = 0;
+function nextUse(): number {
+	useClock = Math.max(useClock + 1, Date.now());
+	return useClock;
+}
 
 function evictOldest<T extends { lastUsed: number }>(map: Map<string, T>, maxSize: number): void {
 	while (map.size > maxSize) {
@@ -130,133 +108,59 @@ function evictOldest<T extends { lastUsed: number }>(map: Map<string, T>, maxSiz
 	}
 }
 
-/**
- * Re-key the active cache slot to a different graph.
- *
- * The outgoing graph's derivations (partitions + ladder + the γ it was last
- * viewed at) are archived under its signature rather than cleared; if the
- * incoming signature was archived earlier, they're restored and the caller can
- * treat the switch like a signature match. Returns true when a restore
- * happened.
- *
- * `currentResolution` is the γ on screen right now — recorded against the
- * outgoing graph so returning to it re-applies its own granularity instead of
- * inheriting whatever the graph in between was dialled to.
- */
-export function swapActiveGraphCache(signature: string, currentResolution?: number): boolean {
-	if (signature === topicCaches.graphSignature) {
-		if (currentResolution !== undefined) topicCaches.resolution = currentResolution;
-		return true;
+/** The entry for a graph, created on first write. */
+function entryFor(signature: string): GraphCaches {
+	let entry = graphCaches.get(signature);
+	if (!entry) {
+		entry = { leiden: new Map(), granularityLadder: null, resolution: null, lastUsed: nextUse() };
+		graphCaches.set(signature, entry);
+		evictOldest(graphCaches, MAX_CACHED_GRAPHS);
+	} else {
+		entry.lastUsed = nextUse();
 	}
-
-	// Archive the outgoing graph — but only when it actually derived something.
-	if (topicCaches.graphSignature && topicCaches.leiden.size > 0) {
-		archivedGraphs.set(topicCaches.graphSignature, {
-			leiden: topicCaches.leiden,
-			granularityLadder: topicCaches.granularityLadder,
-			resolution: currentResolution ?? topicCaches.resolution,
-			lastUsed: Date.now(),
-		});
-	}
-
-	const restored = archivedGraphs.get(signature);
-	archivedGraphs.delete(signature);
-	topicCaches.graphSignature = signature;
-	topicCaches.leiden = restored?.leiden ?? new Map();
-	topicCaches.granularityLadder = restored?.granularityLadder ?? null;
-	topicCaches.resolution = restored?.resolution ?? null;
-
-	evictOldest(archivedGraphs, MAX_CACHED_GRAPHS - 1);
-	return restored !== undefined;
+	return entry;
 }
 
 /**
- * Record the γ a graph is being viewed at.
+ * A leaf moves from one graph to another (first build, scope change, immerse,
+ * a vault edit that changed the topology).
  *
- * Signature-addressed like the other setters: this is called from a settings
- * write, which can land while another leaf owns the active slot. Writing there
- * would give that graph this leaf's granularity, so restoring it would
- * re-segment at the wrong γ — and because topic ids are positions in a fresh
- * partition, that also clears its folds, focus and selection.
+ * `previous` is *this leaf's* outgoing graph and the γ on screen for it; that γ
+ * is recorded against it, so returning restores its own granularity. Returns
+ * true when the incoming graph has derivations cached (a restore), so the
+ * caller can apply them instead of starting over.
  */
+export function enterGraphCache(signature: string, previous?: { signature: string; resolution: number }): boolean {
+	if (previous?.signature && previous.signature !== signature) {
+		const outgoing = graphCaches.get(previous.signature);
+		// Only graphs that derived something are worth keeping a γ for.
+		if (outgoing && (outgoing.leiden.size > 0 || outgoing.granularityLadder)) {
+			outgoing.resolution = previous.resolution;
+		}
+	}
+	const incoming = graphCaches.get(signature);
+	if (!incoming) return false;
+	incoming.lastUsed = nextUse();
+	return incoming.leiden.size > 0 || incoming.granularityLadder !== null;
+}
+
+/** Record the γ a graph is being viewed at. */
 export function setCachedResolution(signature: string, resolution: number): void {
-	if (signature === topicCaches.graphSignature) {
-		topicCaches.resolution = resolution;
-		return;
-	}
-	const archived = archivedGraphs.get(signature);
-	if (archived) {
-		archived.resolution = resolution;
-		archived.lastUsed = Date.now();
-		return;
-	}
-	archivedGraphs.set(signature, {
-		leiden: new Map(),
-		granularityLadder: null,
-		resolution,
-		lastUsed: Date.now(),
-	});
-	evictOldest(archivedGraphs, MAX_CACHED_GRAPHS - 1);
+	entryFor(signature).resolution = resolution;
 }
 
 /**
- * Ensure the active slot describes `signature`, swapping it in if not.
- *
- * The slot is module-level and shared by every graph leaf. One leaf is the
- * normal case (the command reuses the existing view), but a user can split or
- * duplicate the tab, or restore a layout with two — and then two leaves
- * showing different filtered or immersed topologies each re-key the slot under
- * the other. Whoever reads next would consume the other leaf's Leiden
- * partition or ladder.
- *
- * Callers hold the signature of the graph they are actually rendering, so any
- * entry point that is going to read or write the slot can cheaply re-assert
- * it. A no-op when the slot already matches, which is every single-leaf case.
- */
-export function ensureActiveGraphCache(signature: string): void {
-	if (signature !== topicCaches.graphSignature) swapActiveGraphCache(signature);
-}
-
-/**
- * Store a Leiden partition against the graph it was computed for.
- *
- * Async work (a Leiden run, a probe sweep) starts while one graph is active
- * and finishes an arbitrary time later — by which point another leaf may have
- * re-keyed the active slot. Writing to `topicCaches.leiden` at that point
- * files the result under the *other* graph, where it would later be served as
- * that graph's partition and paint the wrong communities.
- *
- * Addressing the write by signature makes it land correctly whichever slot is
- * active: the active map when it still matches, the archived entry otherwise.
- * A signature with no entry either way is simply dropped — that graph is gone
- * (evicted, or never derived anything), so nothing would ever read it back.
+ * Store a Leiden partition against the graph it was computed for. Async work
+ * passes the signature it started with, so a result that lands after the leaf
+ * moved on is filed under its own graph, ready when that graph comes back.
  */
 export function setCachedPartition(signature: string, key: string, communities: Record<string, number>): void {
-	if (signature === topicCaches.graphSignature) {
-		topicCaches.leiden.set(key, communities);
-		return;
-	}
-	const archived = archivedGraphs.get(signature);
-	if (archived) {
-		archived.leiden.set(key, communities);
-		archived.lastUsed = Date.now();
-		return;
-	}
-	// Not the active graph and not archived: preserve it rather than lose the
-	// computation, so returning to that graph finds its partition waiting.
-	archivedGraphs.set(signature, {
-		leiden: new Map([[key, communities]]),
-		granularityLadder: null,
-		resolution: null,
-		lastUsed: Date.now(),
-	});
-	evictOldest(archivedGraphs, MAX_CACHED_GRAPHS - 1);
+	entryFor(signature).leiden.set(key, communities);
 }
 
-/** Read a partition from the graph it belongs to, active slot or archive. */
+/** Read a partition from the graph it belongs to. */
 export function getCachedPartition(signature: string, key: string): Record<string, number> | undefined {
-	if (signature === topicCaches.graphSignature) return topicCaches.leiden.get(key);
-	return archivedGraphs.get(signature)?.leiden.get(key);
+	return graphCaches.get(signature)?.leiden.get(key);
 }
 
 /**
@@ -267,83 +171,48 @@ export function getCachedPartition(signature: string, key: string): Record<strin
  * and γ still describe the same graph.
  */
 export function clearCachedPartitions(signature: string): void {
-	if (signature === topicCaches.graphSignature) {
-		topicCaches.leiden.clear();
-		return;
-	}
-	archivedGraphs.get(signature)?.leiden.clear();
+	graphCaches.get(signature)?.leiden.clear();
 }
 
 /** The granularity ladder derived for a graph, if one has been. */
 export function getCachedGranularityLadder(signature: string): number[] | null {
-	if (signature === topicCaches.graphSignature) return topicCaches.granularityLadder;
-	return archivedGraphs.get(signature)?.granularityLadder ?? null;
+	return graphCaches.get(signature)?.granularityLadder ?? null;
 }
 
-/** The γ a graph was last viewed at, or null if the user never chose one. */
+/** The γ a graph was last viewed at, or null if nobody chose one. */
 export function getCachedResolution(signature: string): number | null {
-	if (signature === topicCaches.graphSignature) return topicCaches.resolution;
-	return archivedGraphs.get(signature)?.resolution ?? null;
+	return graphCaches.get(signature)?.resolution ?? null;
 }
 
-/**
- * The membership-keyed topic label cache.
- *
- * Deliberately global rather than per-graph — a topic present in both the full
- * and an immersed graph is the same topic and shares its name — so handing out
- * the map directly is safe here in a way it is not for the graph-scoped
- * derivations.
- */
-export function getTopicLabelCache(): Map<string, string> {
-	return topicCaches.topicLabels;
-}
-
-/** Signature of the graph currently occupying the active slot. */
-export function getActiveGraphSignature(): string {
-	return topicCaches.graphSignature;
-}
-
-/**
- * Store a derived granularity ladder against the graph it describes.
- *
- * Same hazard as {@link setCachedPartition}: probing sweeps several γ values,
- * awaiting a Leiden run at each, so another leaf can become the active graph
- * before the finished ladder is written. Storing it in whichever slot happens
- * to be active would give that graph's slider levels derived from a different
- * topology.
- */
+/** Store a derived granularity ladder against the graph it describes. */
 export function setCachedGranularityLadder(signature: string, ladder: number[] | null): void {
-	if (signature === topicCaches.graphSignature) {
-		topicCaches.granularityLadder = ladder;
-		return;
-	}
-	const archived = archivedGraphs.get(signature);
-	if (archived) {
-		archived.granularityLadder = ladder;
-		archived.lastUsed = Date.now();
-		return;
-	}
-	archivedGraphs.set(signature, {
-		leiden: new Map(),
-		granularityLadder: ladder,
-		resolution: null,
-		lastUsed: Date.now(),
-	});
-	evictOldest(archivedGraphs, MAX_CACHED_GRAPHS - 1);
+	entryFor(signature).granularityLadder = ladder;
+}
+
+/** The membership-keyed topic label cache (global across graphs, see {@link topicLabels}). */
+export function getTopicLabelCache(): Map<string, string> {
+	return topicLabels;
 }
 
 /** Look up a cached semantic edge set by its full cache key. */
 export function getCachedSemanticEdges(key: string): GraphEdge[] | null {
 	const entry = semanticEdgeSets.get(key);
 	if (!entry) return null;
-	entry.lastUsed = Date.now();
+	entry.lastUsed = nextUse();
 	return entry.edges;
 }
 
 /** Cache a semantic edge set under its full cache key. */
 export function setCachedSemanticEdges(key: string, edges: GraphEdge[]): void {
-	semanticEdgeSets.set(key, { edges, lastUsed: Date.now() });
+	semanticEdgeSets.set(key, { edges, lastUsed: nextUse() });
 	evictOldest(semanticEdgeSets, MAX_CACHED_SEMANTIC_EDGE_SETS);
+}
+
+/** Forget everything in memory. Tests only. */
+export function resetTopicCachesForTests(): void {
+	graphCaches.clear();
+	semanticEdgeSets.clear();
+	topicLabels.clear();
 }
 
 // ============================================================================
@@ -372,8 +241,12 @@ interface CachedGraphEntry {
 
 /** All cache state as plain data — the unit that persistence round-trips. */
 export interface TopicCacheSnapshot {
+	/**
+	 * The most recently used graph. Informational since graphs stopped having
+	 * an active slot; kept so the persisted format did not change.
+	 */
 	activeSignature: string;
-	/** Every cached graph (the active one included), keyed by signature. */
+	/** Every cached graph, keyed by signature. */
 	graphs: Map<string, CachedGraphEntry>;
 	semanticEdges: Map<string, { edges: GraphEdge[]; lastUsed: number }>;
 	topicLabels: Map<string, string>;
@@ -401,52 +274,36 @@ export interface PersistedTopicCaches {
 	savedAt: number;
 }
 
-/** Collect the live module state (active slot + archives) into a snapshot. */
+/** Collect the live module state into a snapshot. */
 export function snapshotTopicCaches(): TopicCacheSnapshot {
 	const graphs: TopicCacheSnapshot["graphs"] = new Map();
-	for (const [signature, entry] of archivedGraphs) {
-		graphs.set(signature, {
-			leiden: entry.leiden,
-			granularityLadder: entry.granularityLadder,
-			resolution: entry.resolution,
-			lastUsed: entry.lastUsed,
-		});
-	}
-	if (topicCaches.graphSignature && topicCaches.leiden.size > 0) {
-		graphs.set(topicCaches.graphSignature, {
-			leiden: topicCaches.leiden,
-			granularityLadder: topicCaches.granularityLadder,
-			resolution: topicCaches.resolution,
-			lastUsed: Date.now(),
-		});
+	let activeSignature = "";
+	let latest = Number.NEGATIVE_INFINITY;
+	for (const [signature, entry] of graphCaches) {
+		// An entry that never derived anything (only a γ) is not worth a restart.
+		if (entry.leiden.size === 0 && !entry.granularityLadder) continue;
+		graphs.set(signature, { ...entry });
+		if (entry.lastUsed > latest) {
+			latest = entry.lastUsed;
+			activeSignature = signature;
+		}
 	}
 	return {
-		activeSignature: topicCaches.graphSignature,
+		activeSignature,
 		graphs,
 		semanticEdges: new Map(semanticEdgeSets),
-		topicLabels: new Map(topicCaches.topicLabels),
+		topicLabels: new Map(topicLabels),
 	};
 }
 
 /** Install a snapshot as the live module state (hydration). */
 function restoreSnapshot(snapshot: TopicCacheSnapshot): void {
-	archivedGraphs.clear();
-	for (const [signature, entry] of snapshot.graphs) {
-		if (signature === snapshot.activeSignature) continue;
-		archivedGraphs.set(signature, {
-			leiden: entry.leiden,
-			granularityLadder: entry.granularityLadder,
-			resolution: entry.resolution,
-			lastUsed: entry.lastUsed,
-		});
-	}
-	const active = snapshot.graphs.get(snapshot.activeSignature);
-	topicCaches.graphSignature = snapshot.activeSignature;
-	topicCaches.leiden = active?.leiden ?? new Map();
-	topicCaches.granularityLadder = active?.granularityLadder ?? null;
-	topicCaches.resolution = active?.resolution ?? null;
+	graphCaches.clear();
+	for (const [signature, entry] of snapshot.graphs) graphCaches.set(signature, { ...entry });
+	evictOldest(graphCaches, MAX_CACHED_GRAPHS);
 	for (const [key, entry] of snapshot.semanticEdges) semanticEdgeSets.set(key, entry);
-	for (const [key, label] of snapshot.topicLabels) topicCaches.topicLabels.set(key, label);
+	evictOldest(semanticEdgeSets, MAX_CACHED_SEMANTIC_EDGE_SETS);
+	for (const [key, label] of snapshot.topicLabels) topicLabels.set(key, label);
 }
 
 function encodeGraph(signature: string, entry: CachedGraphEntry): PersistedGraphCaches {
@@ -692,7 +549,7 @@ export function loadPersistedTopicCaches(): Promise<void> {
 		if (typeof indexedDB === "undefined") return;
 		const start = performance.now();
 		const decoded = decodeTopicCaches(await readPersisted());
-		if (!decoded || topicCaches.leiden.size > 0 || archivedGraphs.size > 0) return;
+		if (!decoded || graphCaches.size > 0) return;
 		restoreSnapshot(decoded);
 		Logger.info(
 			`[SmartGraph] Restored topic caches (${decoded.graphs.size} graph(s), ` +
@@ -718,8 +575,14 @@ export function scheduleTopicCacheSave(): void {
 	if (saveTimer != null) window.clearTimeout(saveTimer);
 	saveTimer = window.setTimeout(() => {
 		saveTimer = null;
-		if (topicCaches.leiden.size === 0 && archivedGraphs.size === 0) return;
-		writePersisted(encodeTopicCaches(snapshotTopicCaches())).catch((error) => {
+		const snapshot = snapshotTopicCaches();
+		if (snapshot.graphs.size === 0) return;
+		const payload = encodeTopicCaches(snapshot);
+		Logger.info(
+			`[SmartGraph] Persisting topic caches: ${snapshot.graphs.size} graph(s), ` +
+				`${snapshot.semanticEdges.size} semantic edge set(s), ~${Math.round(JSON.stringify(payload).length / 1024)} KB`,
+		);
+		writePersisted(payload).catch((error) => {
 			Logger.warn("[SmartGraph] Could not persist topic caches:", error);
 		});
 	}, SAVE_DEBOUNCE_MS);

@@ -7,7 +7,8 @@
 		"show_welcome": "Показать приветствие",
 		"show_release_notes": "Показать примечания к выпуску",
 		"next_pending_change": "Следующее ожидающее изменение",
-		"previous_pending_change": "Предыдущее ожидающее изменение"
+		"previous_pending_change": "Предыдущее ожидающее изменение",
+		"open_new_smart_graph": "Открыть новый умный граф"
 	},
 	"chat_file_menu": {
 		"rename": "Переименовать чат",

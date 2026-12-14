@@ -7,7 +7,8 @@
 		"show_welcome": "Afficher l’écran de bienvenue",
 		"show_release_notes": "Afficher les notes de version",
 		"next_pending_change": "Modification en attente suivante",
-		"previous_pending_change": "Modification en attente précédente"
+		"previous_pending_change": "Modification en attente précédente",
+		"open_new_smart_graph": "Ouvrir un nouveau graphe intelligent"
 	},
 	"chat_file_menu": {
 		"rename": "Renommer le chat",

@@ -202,5 +202,10 @@
 		"unsorted": "미분류",
 		"unsorted_with_count": "미분류 · {count}",
 		"topic": "주제 {id}"
+	},
+	"canvas_scope": {
+		"only": "{items}만",
+		"without": "{items} 제외",
+		"more": "{items} +{count}"
 	}
 }

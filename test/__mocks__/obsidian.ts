@@ -73,6 +73,9 @@ export class Vault {
 export class Workspace {
 	getActiveFile = vi.fn().mockReturnValue(null);
 	getLeaf = vi.fn();
+	getLeavesOfType = vi.fn().mockReturnValue([]);
+	requestSaveLayout = vi.fn();
+	revealLeaf = vi.fn();
 	on = vi.fn();
 	off = vi.fn();
 }
@@ -211,6 +214,12 @@ export class ItemView {
 	getDisplayText = vi.fn().mockReturnValue("Item View");
 	onOpen = vi.fn().mockResolvedValue(undefined);
 	onClose = vi.fn().mockResolvedValue(undefined);
+
+	getState(): Record<string, unknown> {
+		return {};
+	}
+
+	async setState(_state: unknown, _result: unknown): Promise<void> {}
 }
 
 export class FileView extends ItemView {

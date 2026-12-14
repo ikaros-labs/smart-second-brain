@@ -7,7 +7,8 @@
 		"show_welcome": "显示欢迎页",
 		"show_release_notes": "显示更新说明",
 		"next_pending_change": "下一个待处理更改",
-		"previous_pending_change": "上一个待处理更改"
+		"previous_pending_change": "上一个待处理更改",
+		"open_new_smart_graph": "打开新的智能图谱"
 	},
 	"chat_file_menu": {
 		"rename": "重命名对话",

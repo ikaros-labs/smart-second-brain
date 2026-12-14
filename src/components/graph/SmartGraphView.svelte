@@ -17,7 +17,7 @@ import {
 	type SpaceSegment,
 	type SmartGraphSettings,
 	type GraphScope,
-	resolveSmartGraphSettings,
+	isGraphScopeActive,
 	generateClusterColors,
 	THEME_COLOR_VARS,
 } from "../../types/graph";
@@ -58,8 +58,7 @@ import {
 } from "../../utils/liveGraphPatch";
 import {
 	clearCachedPartitions,
-	ensureActiveGraphCache,
-	getActiveGraphSignature,
+	enterGraphCache,
 	getCachedGranularityLadder,
 	getCachedPartition,
 	getCachedResolution,
@@ -71,7 +70,6 @@ import {
 	setCachedPartition,
 	setCachedResolution,
 	setCachedSemanticEdges,
-	swapActiveGraphCache,
 } from "../../views/smart-graph/topicCaches";
 import { buildCollapsedGraph, UNSORTED_CLUSTER } from "../../utils/mergeNodes";
 import { leidenAsync } from "../../utils/computeWorkerManager";
@@ -83,7 +81,11 @@ import BottomSheet from "../ui/BottomSheet.svelte";
 import Button from "../ui/Button.svelte";
 import GraphCanvas from "./GraphCanvas.svelte";
 import GraphControls from "./GraphControls.svelte";
+import GraphScopeLabel from "./GraphScopeLabel.svelte";
 import { t } from "../../i18n";
+import type { GraphTabModel } from "../../views/smart-graph/graphTabModel.svelte";
+
+const { model }: { model: GraphTabModel } = $props();
 
 const plugin = getPlugin();
 const data = getData();
@@ -103,7 +105,15 @@ void loadPersistedTopicCaches();
 
 // Graph state
 
-let settings: SmartGraphSettings = $derived(resolveSmartGraphSettings(data.smartGraphSettings));
+// This tab's settings (each graph tab owns its own; see GraphTabModel).
+let settings: SmartGraphSettings = $derived(model.settings);
+
+/**
+ * Signature of the graph this tab's topic state currently describes. Each tab
+ * tracks its own: the topic caches are shared by every tab and keyed by this,
+ * so two tabs with different scopes never read each other's partitions.
+ */
+let cacheSignature = "";
 let isLoading = $state(false);
 /**
  * True while a Leiden compute is in flight (fresh runs only; cache hits are effectively instant
@@ -617,7 +627,7 @@ async function buildGraph() {
 		// changes, a filter round-trip) keeps them all, so the topics reappear
 		// from cache instantly instead of re-spending seconds of worker time.
 		const signature = graphTopologySignature(graphData);
-		if (signature !== getActiveGraphSignature()) {
+		if (signature !== cacheSignature) {
 			// A different graph: re-key the active cache slot. The outgoing
 			// graph's derivations are archived under its signature and restored
 			// when that graph comes back (immerse exit, a filter round-trip), so
@@ -625,7 +635,12 @@ async function buildGraph() {
 			// Leiden, the ladder probes and labeling from scratch.
 			// Pass the γ on screen so it's recorded against the *outgoing* graph
 			// before the slot re-keys.
-			const restored = swapActiveGraphCache(signature, settings.leidenResolution);
+			const previousSignature = cacheSignature;
+			const restored = enterGraphCache(
+				signature,
+				previousSignature ? { signature: previousSignature, resolution: settings.leidenResolution } : undefined,
+			);
+			cacheSignature = signature;
 			// Whichever way the swap went, the archive layout changed on disk.
 			scheduleTopicCacheSave();
 			// A fresh (or restored) segmentation replaces every incremental
@@ -647,9 +662,12 @@ async function buildGraph() {
 			// describes the subset, not the vault. Restore this graph's own γ so
 			// returning to it re-segments the way the user left it rather than
 			// inheriting the granularity set on the graph in between.
-			const restoredResolution = getCachedResolution(signature);
+			// Only on a transition *within* this tab: a tab's first build keeps
+			// the γ it was saved or restored with, even if another tab viewed
+			// the same graph at a different one.
+			const restoredResolution = previousSignature ? getCachedResolution(signature) : null;
 			if (restoredResolution != null && restoredResolution !== settings.leidenResolution) {
-				data.smartGraphSettings = { ...settings, leidenResolution: restoredResolution };
+				model.update({ leidenResolution: restoredResolution });
 				// Topic ids are positions in a fresh partition, so anything holding
 				// an id (folds, focus, selection) refers to a different grouping now.
 				clearTopicIndexedState();
@@ -694,6 +712,9 @@ async function buildGraph() {
 // including leidenResolution changes that should NOT trigger a rebuild).
 let buildGraphSignature = $derived(
 	JSON.stringify({
+		// A workspace restore or an opened saved graph replaces the settings
+		// wholesale; rebuild even if no tracked value happened to differ.
+		generation: model.generation,
 		scope: settings.scope,
 		extensions: selectedExtensions,
 		showWikiLinks: settings.showWikiLinks,
@@ -1054,13 +1075,8 @@ function maybeReclusterAfterDrift() {
 	Logger.info(`[SmartGraph] Live topic drift ${liveTopicDrift} ≥ ${threshold} — re-running Leiden`);
 	liveTopicDrift = 0;
 	// The cached partitions and the hierarchy describe the pre-drift graph.
-	// Re-key through the swap rather than assigning the slot directly: assigning
-	// `graphSignature` and clearing the map would discard whatever graph the
-	// slot currently holds — another leaf's partitions, if it owns the slot.
-	// The swap archives that graph first, then hands us an empty map keyed to
-	// ours (or this graph's own archived entry, if it has been seen before).
 	const signature = graphTopologySignature(graphData);
-	swapActiveGraphCache(signature);
+	cacheSignature = signature;
 	clearCachedPartitions(signature);
 	topicHierarchy = null;
 	void runLeidenSegmentation();
@@ -1214,7 +1230,7 @@ function handleSettingsChange(partial: Partial<SmartGraphSettings>) {
 	// the reset off the key itself covers all three (and anything added later)
 	// instead of relying on this list staying complete.
 	const previousKey = currentPartitionKey();
-	data.smartGraphSettings = { ...settings, ...partial };
+	model.update(partial);
 	if (currentPartitionKey() !== previousKey) clearTopicIndexedState();
 	// Remember the granularity against *this* graph, so switching away and back
 	// (immerse, filters) restores it rather than the last γ set anywhere. Every
@@ -1658,8 +1674,6 @@ async function runLeidenSegmentation() {
 	// every cache access below, so another leaf owning the shared active slot
 	// cannot divert them.
 	const runSignature = graphTopologySignature(graphData);
-	// Re-assert our own graph in the active slot before reading from it.
-	ensureActiveGraphCache(runSignature);
 	const topicEdges = getTopicEdges();
 	if (topicEdges.length === 0) {
 		// Link-only mode on a vault with no links at all: clear stale communities so
@@ -1749,9 +1763,6 @@ async function deriveGranularityLevels(topicEdges: GraphEdge[]) {
 	isDerivingGranularityLadder = true;
 
 	const localBuildVersion = buildVersion;
-	// Same shared-slot guard as runLeidenSegmentation: the probes both read and
-	// fill the active Leiden cache.
-	ensureActiveGraphCache(graphTopologySignature(graphData));
 	// Captured once, and used for every probe below. The loop awaits between
 	// rungs, so reading these live would let a mid-loop change split the ladder
 	// across two partitions — and, because they also form the cache key, file
@@ -1928,11 +1939,7 @@ async function computeTopicHierarchy(topicEdges: GraphEdge[]) {
  * The granularity ladder is re-derived too, since its rungs came from the old seed.
  */
 async function handleSeedChange() {
-	// Claim the slot for this graph before clearing it: with a second graph leaf
-	// open, the active map may be that leaf's, and its partitions are still
-	// valid under the seed *it* is using.
 	const signature = graphTopologySignature(graphData);
-	ensureActiveGraphCache(signature);
 	clearCachedPartitions(signature);
 	hasDerivedGranularityLadder = false;
 	await runLeidenSegmentation();
@@ -2564,6 +2571,15 @@ function handleHoverPreview(event: MouseEvent, path: string, targetEl: HTMLEleme
        share the strip without overlapping, and the bottom is already spoken for
        by the selection sheet and Obsidian's navbar. Non-interactive — exiting
        stays the rail's job, one control for one action. -->
+  <!-- Top-left, under the same rule as the immerse banner: the toolbar row owns
+       the right of the strip, so this truncates before reaching it. Hidden while
+       the mobile immerse banner holds the corner. -->
+  {#if !(isImmersed && onMobile) && isGraphScopeActive(settings.scope)}
+    <div class="graph-corner">
+      <GraphScopeLabel scope={settings.scope} noteCount={noteNodeCount} />
+    </div>
+  {/if}
+
   {#if isImmersed && onMobile}
     <div class="graph-immerse-banner">
       <span class="selection-count">
@@ -2837,6 +2853,18 @@ function handleHoverPreview(event: MouseEvent, path: string, targetEl: HTMLEleme
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+  }
+
+  .graph-corner {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 11;
+    max-width: calc(100% - var(--s2b-graph-toolbar-width, 0px) - 32px);
+    pointer-events: none;
   }
 
   /* Same flat surface language as the selection bar — page fill, border, no
